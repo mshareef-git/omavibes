@@ -68,12 +68,101 @@ QtObject {
         { name: "gateron-ink-black",                    folder: "gateron-ink-black" },
         { name: "durock-alpaca",                        folder: "durock-alpaca" },
         { name: "drop-holy-panda",                      folder: "drop-holy-panda" },
-        { name: "alps-skcm-blue",                       folder: "alps-skcm-blue" }
+        { name: "alps-skcm-blue",                       folder: "alps-skcm-blue" },
+        { name: "Aevrix 65", folder: "aevrix-65" },
+        { name: "Velqora", folder: "velqora" },
+        { name: "Nythera 80", folder: "nythera-80" },
+        { name: "Orvexis", folder: "orvexis" },
+        { name: "Bubble Wrap", folder: "bubble-wrap" },
+        { name: "Zyphren 60", folder: "zyphren-60" },
+        { name: "Kelvori", folder: "kelvori" },
+        { name: "Xenthra 96", folder: "xenthra-96" },
+        { name: "Vaeltrix", folder: "vaeltrix" },
+        { name: "Nuvaryn 75", folder: "nuvaryn-75" },
+        { name: "Qorvessa", folder: "qorvessa" },
+        { name: "Elyndrix 68", folder: "elyndrix-68" },
+        { name: "iPhone Keyboard", folder: "iphone-keyboard" },
+        { name: "Zelquor", folder: "zelquor" },
+        { name: "Thyvara 87", folder: "thyvara-87" },
+        { name: "Orynvox", folder: "orynvox" },
+        { name: "Vexalith 104", folder: "vexalith-104" },
+        { name: "Auryxon", folder: "auryxon" },
+        { name: "Kyrvane 82", folder: "kyrvane-82" },
+        { name: "MacBook Keyboard", folder: "macbook-keyboard" },
+        { name: "Nexyra", folder: "nexyra" },
+        { name: "Ulthrex 65", folder: "ulthrex-65" },
+        { name: "Sevrynt", folder: "sevrynt" },
+        { name: "Vorylex 98", folder: "vorylex-98" },
+        { name: "Qythera", folder: "qythera" },
+        { name: "Aexorin 70", folder: "aexorin-70" },
+        { name: "Zynvella", folder: "zynvella" },
+        { name: "Kolvex 84", folder: "kolvex-84" },
+        { name: "Ilythra", folder: "ilythra" },
+        { name: "Zerqon 67", folder: "zerqon-67" },
+        { name: "Vexora 87", folder: "vexora-87" },
+        { name: "Othryx", folder: "othryx" },
+        { name: "Cat", folder: "cat" },
+        { name: "Nyqora 61", folder: "nyqora-61" },
+        { name: "Velstrix", folder: "velstrix" },
+        { name: "Aevyra 88", folder: "aevyra-88" },
+        { name: "Threxali", folder: "threxali" },
+        { name: "PS5", folder: "ps5" },
+        { name: "Qalvex 72", folder: "qalvex-72" },
+        { name: "Zovrith", folder: "zovrith" },
+        { name: "Eryxon 64", folder: "eryxon-64" },
+        { name: "Vylqen", folder: "vylqen" },
+        { name: "Nethrix 90", folder: "nethrix-90" },
+        { name: "Oxyvara", folder: "oxyvara" },
+        { name: "Kezrion 76", folder: "kezrion-76" },
+        { name: "Sylvexa", folder: "sylvexa" },
+        { name: "Aethronix 62", folder: "aethronix-62" },
+        { name: "Quenvara", folder: "quenvara" },
+        { name: "Zyvral 108", folder: "zyvral-108" },
+        { name: "Irxelia", folder: "irxelia" },
+        { name: "Valthyra 69", folder: "valthyra-69" },
+        { name: "Nyxavor", folder: "nyxavor" },
+        { name: "Qevron 81", folder: "qevron-81" },
+        { name: "Elzyra", folder: "elzyra" },
+        { name: "Kytherix 66", folder: "kytherix-66" },
+        { name: "Ovelqis", folder: "ovelqis" },
+        { name: "Zarvexa 100", folder: "zarvexa-100" },
+        { name: "Ylvoryn", folder: "ylvoryn" },
+        { name: "Veqtra 74", folder: "veqtra-74" },
+        { name: "Azyndra", folder: "azyndra" },
+        { name: "Tholvex 92", folder: "tholvex-92" },
+        { name: "Nyrqis", folder: "nyrqis" },
+        { name: "Orzavyn 78", folder: "orzavyn-78" },
+        { name: "Xevaris", folder: "xevaris" },
+        { name: "Qynthra 63", folder: "qynthra-63" },
+        { name: "Veloryx", folder: "veloryx" },
+        { name: "Azqorin 86", folder: "azqorin-86" },
+        { name: "Kynthora", folder: "kynthora" },
+        { name: "Zevrali 71", folder: "zevrali-71" },
+        { name: "Olyvex", folder: "olyvex" },
+        { name: "Xyranth 97", folder: "xyranth-97" },
+        { name: "Vaelqis", folder: "vaelqis" },
+        { name: "Norzexa 83", folder: "norzexa-83" },
+        { name: "Evyronix", folder: "evyronix" },
+        { name: "Qalthera 73", folder: "qalthera-73" },
+        { name: "Zylvori", folder: "zylvori" },
+        { name: "Ithvex 95", folder: "ithvex-95" },
+        { name: "Kezvara", folder: "kezvara" },
+        { name: "Oryndex 79", folder: "oryndex-79" },
+        { name: "Vuqora", folder: "vuqora" },
+        { name: "Xelthrix 85", folder: "xelthrix-85" },
+        { name: "Aenvori", folder: "aenvori" },
+        { name: "Zeravyn 91", folder: "zeravyn-91" },
+        { name: "Qyrvessa", folder: "qyrvessa" },
+        { name: "Nexalith 77", folder: "nexalith-77" },
+        { name: "Vorynth", folder: "vorynth" },
+        { name: "Azvelor 89", folder: "azvelor-89" },
+        { name: "Kelthyx", folder: "kelthyx" },
     ]
 
     property string currentPack: ""
     property bool isPlaying: false
     property var packVolumes: ({})
+    property var favoritePacks: []
     property var keyboardDevices: []
     property string inputDevicePath: ""
     property bool stateLoaded: false
@@ -135,9 +224,20 @@ QtObject {
     }
 
     function randomPack() {
-        if (packs.length === 0) return
-        const p = packs[Math.floor(Math.random() * packs.length)]
+        const pool = randomFromFavorites ? packs.filter(p => favoritePacks.indexOf(p.name) >= 0) : packs
+        if (pool.length === 0) return
+        const p = pool[Math.floor(Math.random() * pool.length)]
         play(p.name)
+    }
+
+    property bool randomFromFavorites: false
+    function toggleFavorite(packName) {
+        let next = favoritePacks.slice()
+        const index = next.indexOf(packName)
+        if (index >= 0) next.splice(index, 1)
+        else next.push(packName)
+        favoritePacks = next
+        save()
     }
 
     function loadKeyboardDevices() {
@@ -237,7 +337,9 @@ QtObject {
     function save() {
         const payload = JSON.stringify({
             currentPack: currentPack,
-            packVolumes: packVolumes
+            packVolumes: packVolumes,
+            favoritePacks: favoritePacks,
+            randomFromFavorites: randomFromFavorites
         })
         writeProc.command = [
             state.pluginBin,
@@ -259,6 +361,8 @@ QtObject {
                     const data = JSON.parse(text)
                     if (data.currentPack) state.currentPack = data.currentPack
                     if (data.packVolumes) state.packVolumes = data.packVolumes
+                    if (data.favoritePacks) state.favoritePacks = data.favoritePacks
+                    if (data.randomFromFavorites !== undefined) state.randomFromFavorites = data.randomFromFavorites
                     state.isPlaying = false
                 } catch (e) {
                 }

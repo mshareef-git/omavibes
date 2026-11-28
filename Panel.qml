@@ -15,6 +15,35 @@ Panel {
     property var omaState: OmaVibesState
 
     property string searchText: ""
+    property bool favoritesOnly: false
+    property string settingsPage: "menu"
+    property string guideTopic: ""
+
+    component SettingsRow: Rectangle {
+        id: settingRow
+        property string title: ""
+        property string detail: ""
+        property bool chosen: false
+        property bool choice: false
+        signal activated()
+        width: parent.width
+        height: 60
+        radius: 10
+        color: chosen ? Style.selectedFillFor(Color.popups.text, Color.accent) : hit.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+        border.width: 1
+        border.color: chosen ? Color.accent : Color.popups.border
+        Column {
+            anchors.left: parent.left; anchors.right: marker.left
+            anchors.leftMargin: 14; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+            Text { width: parent.width; text: settingRow.title; textFormat: Text.PlainText; color: Color.popups.text; font.family: root.uiFont; font.pixelSize: 14; font.bold: true }
+            Text { width: parent.width; text: settingRow.detail; textFormat: Text.PlainText; color: Color.muted; font.family: root.uiFont; font.pixelSize: 12; elide: Text.ElideRight }
+        }
+        Text { id: marker; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: choice ? (chosen ? "\uf192" : "\uf10c") : "\uf105"; color: chosen ? Color.accent : Color.muted; font.family: root.uiFont; font.pixelSize: 16 }
+        MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: settingRow.activated() }
+    }
+    onSettingsPageChanged: { if (settingsScroll) settingsScroll.contentY = 0 }
+    onGuideTopicChanged: { if (settingsScroll) settingsScroll.contentY = 0 }
     property int highlightedIndex: -1
     property string activeView: "sounds" // "sounds" | "profile" | "stats"
     property string analyticsGraphView: "day" // "day" | "week" | "month"
@@ -86,7 +115,8 @@ Panel {
     readonly property var filteredPacks:
         omaState && omaState.packs
             ? omaState.packs.filter(
-                p => p.name.toLowerCase().includes(searchText.toLowerCase())
+                p => p.name.toLowerCase().includes(searchText.toLowerCase()) &&
+                    (!favoritesOnly || omaState.favoritePacks.indexOf(p.name) >= 0)
               )
             : []
 
@@ -277,41 +307,64 @@ Panel {
                     elide: Text.ElideRight
                 }
 
-                Column {
+                Item {
+                    id: settingsView
                     width: parent.width
+                    height: visible ? 420 : 0
                     visible: root.activeView === "settings"
-                    height: visible ? implicitHeight : 0
-                    spacing: Style.space(10)
-
                     Row {
-                        spacing: Style.space(6)
-
-                        Text {
-                            text: "←"
-                            color: Color.accent
-                            font.family: root.uiFont
-                            font.pixelSize: 16
-                            font.bold: true
+                        id: settingsHeader
+                        width: parent.width
+                        height: 36
+                        spacing: 10
+                        Rectangle {
+                            width: 32; height: 32; radius: 8
+                            color: backHit.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+                            Text { anchors.centerIn: parent; text: "\uf104"; color: Color.popups.text; font.family: root.uiFont; font.pixelSize: 20 }
                             MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -8
-                                onClicked: root.activeView = "sounds"
+                                id: backHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.settingsPage === "menu") root.activeView = "sounds"
+                                    else if (root.settingsPage === "guide" && root.guideTopic !== "") root.guideTopic = ""
+                                    else root.settingsPage = "menu"
+                                }
                             }
                         }
-
                         Text {
-                            text: "Settings"
-                            color: Color.muted
-                            font.family: root.uiFont
-                            font.pixelSize: 13
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -4
-                                onClicked: root.activeView = "sounds"
-                            }
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.settingsPage === "menu" ? "Settings" : root.settingsPage === "keyboard" ? "Keyboard input" : root.settingsPage === "random" ? "Random playback" : root.settingsPage === "tracking" ? "Tracking" : "Guide"
+                            color: Color.popups.text; font.family: root.uiFont; font.pixelSize: 16; font.bold: true
                         }
                     }
-
+                    Flickable {
+                        id: settingsScroll
+                        anchors.top: settingsHeader.bottom
+                        anchors.topMargin: 10
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                        clip: true
+                        contentWidth: width
+                        contentHeight: settingsContent.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        Column {
+                            id: settingsContent
+                            width: settingsScroll.width - 10
+                            spacing: Style.space(10)
+                    Column {
+                        width: parent.width; spacing: Style.space(8)
+                        visible: root.settingsPage === "menu"
+                        SettingsRow { title: "Keyboard input"; detail: "Choose the keyboard to listen to"; onActivated: root.settingsPage = "keyboard" }
+                        SettingsRow { title: "Random playback"; detail: omaState.randomFromFavorites ? "Favorites only" : "All soundpacks"; onActivated: root.settingsPage = "random" }
+                        SettingsRow { title: "Tracking"; detail: "Choose when typing statistics are collected"; onActivated: root.settingsPage = "tracking" }
+                        SettingsRow { title: "Guide"; detail: "Setup, sound troubleshooting, and everyday use"; onActivated: { root.guideTopic = ""; root.settingsPage = "guide" } }
+                    }
+                    Column {
+                        width: parent.width
+                        visible: root.settingsPage !== "menu"
+                        spacing: Style.space(10)
+                            Column {
+                                width: parent.width; spacing: Style.space(10)
+                                visible: root.settingsPage === "keyboard"
                     Text {
                         width: parent.width
                         text: "Keyboard input"
@@ -411,6 +464,41 @@ Panel {
                         font.pixelSize: 13
                         wrapMode: Text.WordWrap
                     }
+
+
+                            }
+                            Column {
+                                width: parent.width; spacing: Style.space(8)
+                                visible: root.settingsPage === "random"
+                                SettingsRow { title: "All soundpacks"; detail: "Pick from the entire collection"; choice: true; chosen: !omaState.randomFromFavorites; onActivated: { omaState.randomFromFavorites = false; omaState.save() } }
+                                SettingsRow { title: "Favorites only"; detail: "Pick from the packs you have hearted"; choice: true; chosen: omaState.randomFromFavorites; onActivated: { omaState.randomFromFavorites = true; omaState.save() } }
+                                Text { width: parent.width; visible: omaState.randomFromFavorites && omaState.favoritePacks.length === 0; text: "Heart a soundpack to use Random Favorites."; color: Color.muted; font.family: root.uiFont; font.pixelSize: 13; wrapMode: Text.WordWrap }
+                            }
+                            Column {
+                                width: parent.width; spacing: Style.space(8)
+                                visible: root.settingsPage === "tracking"
+                                SettingsRow { title: "While sounds are on"; detail: "Track only when a soundpack is playing"; choice: true; chosen: omaState.trackingMode === "onlyWhenSound"; onActivated: omaState.setTrackingMode("onlyWhenSound") }
+                                SettingsRow { title: "Whenever OmaVibes is enabled"; detail: "Track even when sound playback is off"; choice: true; chosen: omaState.trackingMode === "always"; onActivated: omaState.setTrackingMode("always") }
+                                Text { width: parent.width; text: "Analytics stay on this device. Typed content is never stored."; color: Color.muted; font.family: root.uiFont; font.pixelSize: 13; wrapMode: Text.WordWrap }
+                            }
+                            Column {
+                                width: parent.width; spacing: Style.space(8)
+                                visible: root.settingsPage === "guide" && root.guideTopic === ""
+                                SettingsRow { title: "First install / No sound"; detail: "Keyboard selection, permissions, and rebooting"; onActivated: root.guideTopic = "setup" }
+                                SettingsRow { title: "Installation"; detail: "Install and enable the Omarchy plugin"; onActivated: root.guideTopic = "install" }
+                                SettingsRow { title: "Using OmaVibes"; detail: "Favorites, random playback, volume, and stats"; onActivated: root.guideTopic = "use" }
+                            }
+                            Text {
+                                width: parent.width
+                                visible: root.settingsPage === "guide" && root.guideTopic !== ""
+                                text: root.guideTopic === "setup" ? "First install / No sound\n\nIf you installed OmaVibes for the first time, you may not hear any sound. Open Settings → Keyboard input and choose your keyboard, then select a soundpack. Check its volume and the system audio output.\n\nIf keyboard input permissions are missing, run this in a terminal:\n\nsudo usermod -aG input $USER\n\nSave your work, then log out through the Omarchy system menu and log back in to apply the group change. Ideally, reboot your device to start a fresh session. Restarting only the shell does not refresh group membership.\n\nAfter returning, select your keyboard and try a soundpack again." : root.guideTopic === "install" ? "Installation\n\nInstall and enable OmaVibes through the Omarchy plugin marketplace, or follow the GitHub installation steps in the project README.\n\nOpen OmaVibes from the keyboard icon in the top bar. If the widget does not appear, restart the Omarchy shell.\n\nNext, follow First install / No sound in this Guide to select your keyboard and check input permissions." : "Using OmaVibes\n\nClick a soundpack to start playback. Adjust the volume with the slider. Turn Off stops the sounds.\n\nPress the outline heart on a pack to save it. A filled heart means it is a favorite. Press the heart beside Settings to show only favorites; press it again to show all packs.\n\nRandom picks from all soundpacks or your favorites, according to Settings → Random playback.\n\nOpen Stats or Profile from the main panel. Settings → Tracking controls when statistics are collected."
+                                textFormat: Text.PlainText
+                                color: Color.popups.text; font.family: root.uiFont; font.pixelSize: 14; lineHeight: 1.3; wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+                }
+
                 }
 
                 // ─────────────────────────
@@ -535,7 +623,7 @@ Panel {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 12
 
-                                    anchors.right: check.left
+                                    anchors.right: favoriteHeart.left
                                     anchors.rightMargin: 8
 
                                     anchors.verticalCenter: parent.verticalCenter
@@ -549,6 +637,23 @@ Panel {
                                     font.pixelSize: 14
 
                                     elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    id: favoriteHeart
+                                    z: 1
+                                    anchors.right: check.left
+                                    anchors.rightMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: omaState.favoritePacks.indexOf(modelData.name) >= 0 ? "\uf004" : "\uf08a"
+                                    color: omaState.favoritePacks.indexOf(modelData.name) >= 0 ? Color.accent : Color.muted
+                                    font.family: root.uiFont
+                                    font.pixelSize: 20
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -6
+                                        onClicked: omaState.toggleFavorite(modelData.name)
+                                    }
                                 }
 
                                 Text {
@@ -583,6 +688,19 @@ Panel {
                                     }
                                 }
                             }
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 24
+                            visible: root.filteredPacks.length === 0
+                            text: root.favoritesOnly && omaState.favoritePacks.length === 0
+                                ? "Heart a soundpack to see it here."
+                                : "No soundpacks match this search."
+                            color: Color.muted
+                            font.family: root.uiFont
+                            font.pixelSize: 13
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
                         }
                     }
 
@@ -619,7 +737,7 @@ Panel {
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "\uedec"; color: Color.accent; font.family: root.uiFont; font.pixelSize: 20 }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Random"; color: Color.popups.text; font.family: root.uiFont; font.pixelSize: 13; font.bold: true }
                             }
-                            MouseArea { id: randomMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { if (root.filteredPacks.length > 0) { const i=Math.floor(Math.random()*root.filteredPacks.length); omaState.play(root.filteredPacks[i].name) } } }
+                            MouseArea { id: randomMouse; anchors.fill: parent; hoverEnabled: true; onClicked: omaState.randomPack() }
                         }
 
                         Rectangle { width: parent.width; height: (parent.height - 3 * parent.spacing) / 4; radius: 10
@@ -764,7 +882,7 @@ Panel {
                     spacing: Style.space(10)
 
                     Text {
-                        width: parent.width - keyboardSettings.width - parent.spacing
+                        width: parent.width - keyboardSettings.width - favoriteFilter.width - 2 * parent.spacing
                         anchors.verticalCenter: parent.verticalCenter
 
                         text:
@@ -781,6 +899,18 @@ Panel {
                     }
 
                     Rectangle {
+                        id: favoriteFilter
+                        width: 34; height: 34
+                        y: Math.round((parent.height - height) / 2)
+                        radius: 12
+                        color: root.favoritesOnly ? Style.selectedFillFor(Color.popups.text, Color.accent) : favoriteFilterMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+                        border.width: 2
+                        border.color: Color.accent
+                        Text { anchors.centerIn: parent; text: root.favoritesOnly ? "\uf004" : "\uf08a"; color: Color.accent; font.family: root.uiFont; font.pixelSize: 20 }
+                        MouseArea { id: favoriteFilterMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { root.favoritesOnly = !root.favoritesOnly; root.resetHighlight() } }
+                    }
+
+                    Rectangle {
                         id: keyboardSettings
                         width: 34
                         height: 34
@@ -794,7 +924,7 @@ Panel {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "⚙"
+                            text: "\uf013"
                             color: Color.accent
                             font.family: root.uiFont
                             font.pixelSize: 17
@@ -806,6 +936,7 @@ Panel {
                             hoverEnabled: true
                             onClicked: {
                                 omaState.loadKeyboardDevices()
+                                root.settingsPage = "menu"
                                 root.activeView = "settings"
                             }
                         }
@@ -2821,112 +2952,7 @@ Panel {
                                 color: Color.popups.border
                             }
 
-                            // ── TRACKING ──
-                            Column {
-                                width: parent.width
-                                spacing: Style.space(7)
 
-                                Text {
-                                    text: "TRACKING"
-                                    color: Color.muted
-                                    font.family: root.uiFont
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-
-                                Item {
-                                    width: parent.width
-                                    height: 22
-
-                                    Rectangle {
-                                        width: 14
-                                        height: 14
-                                        radius: 7
-
-                                        anchors.left: parent.left
-                                        anchors.verticalCenter: parent.verticalCenter
-
-                                        border.width: 1
-                                        border.color: root.vizPrimary
-
-                                        color:
-                                            omaState.trackingMode === "onlyWhenSound"
-                                                ? root.vizPrimary
-                                                : "transparent"
-                                    }
-
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 22
-                                        anchors.verticalCenter: parent.verticalCenter
-
-                                        text: "Only when sound effects are enabled"
-
-                                        color: Color.popups.text
-                                        font.family: root.uiFont
-                                        font.pixelSize: 12
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: omaState.setTrackingMode("onlyWhenSound")
-                                    }
-                                }
-
-                                Item {
-                                    width: parent.width
-                                    height: 22
-
-                                    Rectangle {
-                                        width: 14
-                                        height: 14
-                                        radius: 7
-
-                                        anchors.left: parent.left
-                                        anchors.verticalCenter: parent.verticalCenter
-
-                                        border.width: 1
-                                        border.color: root.vizPrimary
-
-                                        color:
-                                            omaState.trackingMode === "always"
-                                                ? root.vizSecondary
-                                                : "transparent"
-                                    }
-
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 22
-                                        anchors.verticalCenter: parent.verticalCenter
-
-                                        text: "Whenever OmaVibes is enabled"
-
-                                        color: Color.popups.text
-                                        font.family: root.uiFont
-                                        font.pixelSize: 12
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: omaState.setTrackingMode("always")
-                                    }
-                                }
-
-                                Text {
-                                    width: parent.width
-                                    wrapMode: Text.WordWrap
-
-                                    text:
-                                        "Analytics stay on this device. " +
-                                        "Typed content is never stored."
-
-                                    color: Color.muted
-                                    opacity: 0.85
-
-                                    font.family: root.uiFont
-                                    font.pixelSize: 10
-                                }
-                            }
                         }
                     }
                 }

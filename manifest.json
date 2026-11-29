@@ -5,7 +5,7 @@
   "version": "2.0.0",
   "author": "Mohammed Shareef",
   "license": "MIT",
-  "description": "Typing sound effects and local stats. Choose from 139 soundpacks with mechanical keyboard clicks, soft ASMR, musical tones, and playful effects.",
+  "description": "Typing sound effects and analytics. Explore 139 soundpacks, from cozy mechanical keyboard clicks and soft ASMR to musical tones and playful effects. Track your typing habits without recording what you type.",
   "kinds": [
     "bar-widget"
   ],

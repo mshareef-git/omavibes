@@ -182,6 +182,19 @@ TestCase {
   verify(metric.scale>1);compare(metric.width,width);compare(scroll.contentHeight,height)
   mouseMove(screen,0,0);wait(180);verify(Math.abs(metric.scale-1)<.001)
  }
+ function test_keyboard_usage_selection_and_empty_state() {
+  var keyboard=findChild(screen,"keyboardUsage"),key=findChild(screen,"keyboard-key-E")
+  verify(keyboard!==null);verify(key!==null)
+  verify(keyboard.y<findChild(screen,"activityTrend").mapToItem(keyboard.parent,0,0).y)
+  compare(key.entry.count,state.keyCounts.E)
+  mouseClick(key,key.width/2,key.height/2)
+  compare(keyboard.selectedKey,"E")
+  keyboard.hoveredKey="T";compare(keyboard.inspected.key,"T")
+  keyboard.hoveredKey="";compare(keyboard.inspected.key,"E")
+  var old=state.keyCounts;state.keyCounts={}
+  compare(key.intensity,0);compare(keyboard.inspected.count,0)
+  state.keyCounts=old;keyboard.selectedKey=""
+ }
  function test_letters_and_entropy() {
   var mix=Data.letters({A:10,B:10,SPACE:1000,ENTER:90});compare(mix.total,20);compare(mix.entries[0].key,"A");compare(mix.entropy,1)
   var uniform={};for(var i=0;i<26;i++)uniform[String.fromCharCode(65+i)]=100

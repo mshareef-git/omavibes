@@ -339,6 +339,99 @@ Item {
                     color: Theme.Color.muted
                 }
             }
+            Card {
+                id: keyboardCard
+                objectName: "keyboardUsage"
+                visible: !dashboard.profile
+                property string selectedKey: ""
+                property string hoveredKey: ""
+                readonly property string inspectedKey: hoveredKey || selectedKey || (dashboard.letterData.total ? dashboard.letterData.entries[0].key : "")
+                readonly property var inspected: dashboard.letterData.entries.find(function(entry){return entry.key===keyboardCard.inspectedKey}) || {key:"",count:0,share:0}
+                readonly property real keySize: Math.max(12,(width-32-9*4)/10)
+                Row {
+                    width: parent.width
+                    Label {
+                        width: parent.width*.52
+                        text: "Your keyboard"
+                        font.pixelSize: 16
+                        font.bold: true
+                    }
+                    Label {
+                        width: parent.width*.48
+                        text: dashboard.letterData.total ? "Most used · "+dashboard.letterData.entries[0].key : "No activity yet"
+                        horizontalAlignment: Text.AlignRight
+                        font.pixelSize: 11
+                        color: dashboard.colorful ? dashboard.themeColors[1] : dashboard.accent
+                    }
+                }
+                Column {
+                    width: parent.width
+                    spacing: 4
+                    Repeater {
+                        model: ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]
+                        Row {
+                            required property string modelData
+                            required property int index
+                            property string letters: modelData
+                            x: keyboardCard.keySize * [0,.5,1.5][index]
+                            spacing: 4
+                            Repeater {
+                                model: parent.letters.split("")
+                                Rectangle {
+                                    id: keyTile
+                                    required property string modelData
+                                    objectName: "keyboard-key-"+modelData
+                                    readonly property var entry: dashboard.letterData.entries.find(function(entry){return entry.key===keyTile.modelData}) || {count:0,share:0}
+                                    readonly property real intensity: dashboard.letterData.entries[0].count ? Math.sqrt(entry.count/dashboard.letterData.entries[0].count) : 0
+                                    readonly property color keyAccent: dashboard.colorful ? dashboard.themeColors[1] : dashboard.accent
+                                    readonly property bool inspected: keyboardCard.inspectedKey===modelData
+                                    width: keyboardCard.keySize
+                                    height: Math.min(34,keyboardCard.keySize)
+                                    radius: 0
+                                    color: dashboard.tint(keyAccent,entry.count ? .06+.30*intensity : .025)
+                                    border.width: 1
+                                    border.color: inspected ? keyAccent : dashboard.tint(keyAccent,.12+.45*intensity)
+                                    scale: Theme.Style.duration(100)>0 && keyMouse.containsMouse ? 1.05 : 1
+                                    Behavior on scale { NumberAnimation { duration: Theme.Style.duration(100); easing.type: Easing.OutCubic } }
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: keyTile.modelData
+                                        font.pixelSize: 12
+                                        font.bold: keyTile.inspected
+                                        color: keyTile.entry.count ? Theme.Color.foreground : Theme.Color.muted
+                                    }
+                                    MouseArea {
+                                        id: keyMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: keyboardCard.hoveredKey=keyTile.modelData
+                                        onExited: if(keyboardCard.hoveredKey===keyTile.modelData)keyboardCard.hoveredKey=""
+                                        onClicked: keyboardCard.selectedKey=keyboardCard.selectedKey===keyTile.modelData ? "" : keyTile.modelData
+                                    }
+                                    Hint {
+                                        visible: keyMouse.containsMouse
+                                        text: keyTile.modelData+" · "+keyTile.entry.count.toLocaleString()+" presses · "+(keyTile.entry.share*100).toFixed(1)+"% of letters"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    objectName: "keyboardKeyDetails"
+                    width: parent.width
+                    text: keyboardCard.inspected.key ? keyboardCard.inspected.key+" · "+keyboardCard.inspected.count.toLocaleString()+" presses · "+(keyboardCard.inspected.share*100).toFixed(1)+"% of letters" : "Type to build your keyboard map."
+                    font.pixelSize: 12
+                    color: Theme.Color.foreground
+                }
+                Label {
+                    width: parent.width
+                    text: "Lifetime A–Z usage · brighter keys are used more."
+                    font.pixelSize: 11
+                    color: Theme.Color.muted
+                }
+            }
             Row {
                 visible: !dashboard.profile
                 spacing: 8

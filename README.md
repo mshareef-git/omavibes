@@ -189,6 +189,9 @@ measurement definitions, privacy, and troubleshooting.
 and personal records. **Within reach** highlights an unfinished milestone.
 Expand the milestone grid to view all twelve achievements.
 
+Activity opens with a compact QWERTY map of lifetime letter usage. Brighter keys
+are used more; hover or select a key for its count and share.
+
 **Activity → Overview** includes Week, Month, and Year views, period navigation,
 Words / Time charts, active days, and comparisons against matching elapsed periods.
 Future days are excluded from averages. The yearly calendar supports past years,

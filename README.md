@@ -1,7 +1,8 @@
-# OmaVibes 2.0: Typing Sound Effects and Stats
-OmaVibes brings typing sound effects and local stats to the Omarchy bar. Choose from 139 soundpacks with mechanical keyboard clicks, soft ASMR, musical tones, and playful effects.
+# OmaVibes 2.0
 
----
+Typing sound effects and local stats for the Omarchy bar. Choose from **139
+soundpacks**, save your favorites, and follow your typing activity without
+recording the text you type.
 
 <img width="1672" height="941" alt="preview" src="https://github.com/user-attachments/assets/111b2184-2798-4d72-9fbb-856a07cc3771" />
 
@@ -17,407 +18,304 @@ https://github.com/user-attachments/assets/1af267b1-29c0-4423-8530-0c5b8d533819
 
 `Note: Enable sound in the above preview video`
 
----
-> I didn't originally plan on releasing this.
->
-> I created OmaVibes because I wanted cozy typing sounds while typing, but I couldn't afford a mechanical keyboard sound setup. So I decided to build my own solution.
->
-> OmaVibes originally started with a Walker-based implementation, and eventually evolved into an Omarchy plugin with a proper bar interface, soundpack browser, search, random playback, per-pack volume control, persistent settings, and built-in typing stats and analytics.
->
-> Hopefully you enjoy it.
 
+Enable sound when watching the preview video.
 
-## What is OmaVibes?
-OmaVibes is an Omarchy bar widget that plays cozy typing sound effects whenever you type.
+## About
 
-It includes 139 bundled soundpacks, favorites, four sound variation modes, optional release sounds, per-pack volume, a typing profile, and local activity charts.
+OmaVibes started as a way to enjoy cozy keyboard sounds without buying another
+keyboard. It grew from a Walker-based selector into a native Omarchy bar plugin
+with a searchable sound library, sound variation, and local typing stats.
 
-OmaVibes uses **wayvibes** as its typing sound runtime. It listens for keyboard input and plays the selected sound effects while you type. The required runtime is bundled with OmaVibes, so no separate `wayvibes` installation is required.
+The bundled **Wayvibes** runtime handles keyboard input and audio. You do not
+need a separate Wayvibes installation.
 
----
 ## Features
 
-* **Omarchy bar integration** — Open OmaVibes directly from the top bar.
-* **139 soundpacks** — Mechanical keyboard, soft ASMR, musical, and playful typing effects.
-* **Soundpack browser** — Browse the available soundpacks from one panel.
-* **Search** — Filter soundpacks instantly by name.
-* **One-click playback** — Select a soundpack to start playing it immediately.
-* **Random playback** — Pick a random soundpack from the available collection.
-* **Turn Off** — Stop the currently playing typing sounds.
-* **Volume control** — Adjust the volume from 1 to 10.
-* **Per-pack volume** — Each soundpack remembers its own volume setting.
-* **Persistent settings** — Soundpack and volume settings are preserved across shell restarts.
-* **Profile** — See your lifetime typing progress, current rank, progress toward the next rank, personal records, and completed achievements.
-* **Gamified ranks** — Lifetime words typed determine your rank, with increasingly difficult tiers to climb.
-* **Achievements** — Unlock typing milestones based on lifetime words, key presses, typing days, and streaks.
-* **Detailed analytics** — Explore daily, weekly, monthly, and lifetime typing statistics.
-* **Key analytics** — See your most-used keys, key frequency, keyboard usage, and other typing statistics.
-* **Theme-aware interface** — Uses Omarchy/Quickshell styling and the active bar font and theme colors.
-* **Local analytics** — Typing statistics stay on the device, and the actual text you type is never stored.
-* **Bundled runtime** — Includes the `wayvibes` executable and bundled soundpacks, so a separate `wayvibes` installation is not required.
+- **139 bundled soundpacks:** mechanical keyboards, typewriters, soft ASMR,
+  musical tones, and playful effects.
+- **Favorites and search:** heart packs, filter to favorites, and find packs by name.
+- **Random playback:** choose from the whole library or just your favorites.
+- **Four sound modes:** Classic, Round Robin, Dynamic, and Natural.
+- **Optional release sounds:** add a key-up sound, including special keys.
+- **Per-pack volume:** levels 1–10, remembered for each pack and adjustable live.
+- **Colorful or Classic appearance:** active Omarchy theme colors, sharp corners,
+  and short animations that respect the shell's animation setting.
+- **Separate Profile and Activity pages:** lifetime ranks and milestones,
+  period comparisons, a yearly activity calendar, and letter-frequency charts.
+- **Local statistics:** aggregate counts and estimates stay on your device;
+  typed content is never stored.
+- **Built-in guide:** usage, sound controls, measurements, and troubleshooting
+  are available in Settings.
 
 ## Requirements
 
-* **Omarchy 4 (Quattro)**
-* A working Quickshell-based Omarchy shell
-* Keyboard input access for `wayvibes`
+- Omarchy 4 with its Quickshell-based shell and plugin support.
+- Permission to read the keyboard input device you select.
 
-### Keyboard Input Access
-
-Depending on your system configuration, `wayvibes` may require your user to be part of the `input` group:
-
-```bash
-sudo usermod -aG input $USER
-```
-
-Log out and back in after changing the group.
+The executable and soundpacks are included. Build dependencies are only needed
+when compiling the runtime yourself.
 
 ## Installation
 
-### From the Omarchy Plugin Marketplace
-
-Once OmaVibes is published:
+Add the repository and enable the plugin:
 
 ```bash
-omarchy plugin add mshareef-git.omavibes --enable
+omarchy plugin add https://github.com/mshareef-git/omavibes.git --enable
 ```
 
-### From GitHub
-
-Clone the repository into the Omarchy plugin directory:
+Alternatively, clone it yourself:
 
 ```bash
 git clone https://github.com/mshareef-git/omavibes.git \
   ~/.config/omarchy/plugins/omavibes
-```
-
-Validate the plugin:
-
-```bash
 omarchy plugin validate ~/.config/omarchy/plugins/omavibes
+omarchy plugin enable io.github.mshareef-git.omavibes right
 ```
 
-Enable the plugin on the right side of the bar:
-
-```bash
-omarchy plugin enable mshareef-git.omavibes right
-```
-
-Restart the shell if necessary:
+User plugin files reload automatically. If the icon does not appear, restart
+the shell:
 
 ```bash
 omarchy restart shell
 ```
 
-## Usage
+### First launch: no sound?
 
-Click the OmaVibes keyboard icon in the Omarchy top bar.
+Open OmaVibes, then use the cog **at the bottom of the panel** to open
+**Settings → Keyboard input**. Choose the keyboard you actually type on, select
+a soundpack, and test a few keys. Virtual keyboards may also appear in the list.
 
-### Keyboard input
+If your user does not have input-device access, add it to the `input` group:
 
-Use the settings cog in the top-right corner of the panel to choose which
-keyboard OmaVibes listens to. It lists every keyboard-capable input device,
-including virtual keyboards. OmaVibes saves a stable `/dev/input/by-id` path
-when one is available, then uses that selection the next time playback starts.
+```bash
+sudo usermod -aG input "$USER"
+```
 
-### Search
+Reboot after changing group membership, or fully log out and back in. Restarting
+only the shell does not refresh your login's group membership. Reopen OmaVibes
+and select your keyboard again if necessary.
 
-Use the search field to filter the available soundpacks by name.
+Also check your system mute state, output device, and Wayvibes application volume.
+Read any playback error shown in the panel. **Settings → Guide** contains the
+in-app troubleshooting steps.
 
-### Play a Soundpack
+## Everyday use
 
-Click a soundpack to start playing it. Click the active pack again to turn it off.
-Search is focused whenever the panel opens. After choosing a pack, typing no
-longer edits Search. Clicking the active pack again or pressing Turn Off returns
-focus to Search; you can also click Search manually to resume filtering.
+Open OmaVibes from its keyboard icon in the bar.
 
-The currently selected soundpack is highlighted and marked with a check.
+- Search is focused when the panel opens. Type a name to filter the list.
+- Select a pack to start playback. Focus leaves Search so you can type to test it.
+- Select the active pack again, or press **Turn Off**, to stop playback and return
+  focus to Search.
+- Heart a pack to save it. The heart beside Settings filters the list to favorites.
+- Press **Random** to choose a pack. Set its source under **Settings → Random playback**.
 
-### Profile
-
-Open **Profile** for your rank, progress toward the next tier, current and best
-streaks, personal records, and lifetime totals. **Within reach** highlights an
-unfinished milestone; expand the milestone grid to see all twelve achievements.
-Words and typing time are estimates, while key counts represent physical key-down
-events. The player footer remains available while browsing.
-
-### Activity
-
-Open **Activity** for two views:
-
-* **Overview** — Working Week / Month / Year controls, period navigation, estimated
-  word and typing-time totals, active days, a hoverable trend chart, and personal
-  comparisons. Future days are excluded from averages. Comparisons use matching
-  elapsed portions of the two periods.
-* **Letter Lab** — A hoverable and selectable donut showing the five most-used
-  letter keys plus Other, a top-ten leaderboard, a log–log rank-frequency curve,
-  top-five share, and Shannon entropy. These are explicitly **lifetime A–Z physical
-  key counts**; the Overview date filter does not apply to them.
-
-The GitHub-style activity calendar shows a complete year with month labels and
-past-year navigation. Hover a day for its estimated words and typing time; click
-it to inspect that month in Overview. Color intensity is relative to the selected
-calendar year.
-
-The Guide in Settings covers playback, sound controls, Activity/Profile, measurements and privacy, and troubleshooting. Measurement explanations are kept there rather than repeated on each dashboard.
-
-Page entrances, chart changes, hover feedback, and progress meters use brief
-animations and respect Omarchy's reduced-animation setting. The interface adapts
-to the active theme and available panel size.
-
-### Privacy
-
-OmaVibes stores aggregate statistics such as word totals, typing time, and key-press counts.
-
-It does **not** store the actual text you type, typed sentences, key sequences, or per-key timestamps.
-
-Analytics are stored locally on the device.
-
-### Random
-
-Click **Random** to choose a random soundpack.
-
-Use Settings → Random playback to choose all soundpacks or favorites.
-
-### Turn Off
-
-Click **Turn Off** to stop the currently playing typing sounds.
-
-### Appearance
-
-Settings → Appearance switches live between Colorful (default) and Classic.
-Colorful uses solid theme accents for actions and categories, with restrained
-gradients for charts, progress, and higher achievement ranks;
-The Colorful heatmap uses a blue–cyan–green–yellow activity scale from the theme.
-Classic keeps the single-accent interface. The choice is saved across restarts.
+The selected pack is highlighted and checked. The player footer shows the
+current pack while you browse Profile or Activity.
 
 ### Volume
 
-Use the slim volume bar to set a level from 1 to 10. Click, drag, scroll, or use
-arrow keys while it is focused. In Colorful mode, a thin track blends three main theme colors smoothly; Classic uses
-a single theme accent.
-The gradient stays fixed as the volume reveals more of it; the unused track is
-muted. A small rectangular handle appears on hover or keyboard focus. All
-corners stay sharp, with no permanent labels or numbers.
-The displayed level maps to twice the original output gain: level 10 now uses
-gain 20, giving twice the previous maximum signal amplitude.
+Click, drag, or scroll on the slim bar to set a level from **1 to 10**. With the
+control focused, use the arrow keys, Home, or End. The rectangular handle appears
+on hover or keyboard focus; a tooltip shows the level without permanent labels.
 
-Each soundpack remembers its volume. Changes apply live without restarting playback.
-Pack levels are balanced at load time, and stereo-linked peak protection prevents
-overlapping sounds from hard clipping. Your system application volume also affects
-Wayvibes independently of this slider.
+In Colorful appearance, the track blends three main colors from your theme:
+blue, cyan, and green. Classic uses one accent color. The gradient stays fixed
+across the track as the volume reveals more of it.
 
-### Key Release Sound
+Each pack remembers its volume. Changes apply live. Pack loudness is balanced,
+and peak protection limits distortion during overlapping playback. Your system's
+Wayvibes application volume is a separate control.
 
-Open **Settings → Key Release Sound** and choose **On** to add a simulated
-release sound for every key, including Space, Enter, Backspace, and modifiers.
-Only high-confidence two-click recordings are split in memory: key-down
-plays the first part, and key-up plays the later click. Uncertain recordings keep their complete key-down sound and reuse
-an audible portion for release. Long simulated releases are limited to 250 ms with
-a smooth tail fade, instead of replaying an entire musical note. Releases retain their natural decay with a
-short end fade, rather than a fixed 45 ms cutoff. Their volume is 70%, with
-bounded level compensation for quieter recorded upstrokes. It works with all variation modes.
-The preference is saved, applies live, and defaults to **Off**. Releases do not
-add to typing statistics. No extra recordings are generated.
+## Settings
+
+### Appearance
+
+Choose **Colorful (Default)** or **Classic**. The choice is saved and applies live.
+
+Colorful uses solid theme accents for navigation, favorites, and chart categories.
+Charts and progress bars use restrained gradients; higher ranks can use a gradient
+badge. The activity calendar uses four theme-derived colors for increasing activity.
+Classic keeps a single theme accent, including the volume slider.
+
+Both modes follow the active Omarchy theme and retain neutral backgrounds,
+readable text, and sharp corners.
 
 ### Sound Variation
 
-Open **Settings → Sound Variation** to choose a mode:
+| Mode | Playback |
+| --- | --- |
+| **Classic (Default)** | Original sample mapping and pitch. |
+| **Round Robin** | Sequentially cycles through compatible ordinary-key samples. |
+| **Dynamic** | Keeps the original mapping; varies pitch by up to ±7% and volume by up to ±8%. |
+| **Natural** | Shuffles compatible samples without immediate repetition, with the same pitch and volume variation. |
 
-* **Classic (Default)** — Keeps the original sample mapping and pitch. Shared loudness balancing and output protection still apply.
-* **Round Robin** — Cycles sequentially through compatible ordinary-key recordings.
-* **Dynamic** — Keeps each key's original recording and varies pitch by up to ±7% and volume by up to ±8%.
-* **Natural** — Shuffles compatible recordings without immediate repetition and applies the same pitch and volume variation.
+Variation preserves special-key mappings, including Space, Enter, and Backspace.
+Packs with one compatible sample reuse it; Dynamic and Natural can still vary its
+pitch and volume. Loudness balancing and output protection apply in every mode.
 
-This preference is saved globally and applies during playback without restarting,
-normally within 250 ms of saving. Special keys retain their original playback.
-Packs with only one compatible recording reuse it; Dynamic and Natural can still
-vary its pitch and volume. No additional audio files are generated.
+The mode is saved globally and changes during playback, normally within 250 ms.
+No additional audio files are generated.
+
+### Key Release Sound
+
+Off by default. Turn it on to add a release sound for every key, including Space,
+Enter, Backspace, and modifiers.
+
+Confidently detected two-click recordings are split in memory into press and
+release portions. Other recordings retain their full press sound and use a
+simulated release. Long simulated releases are shortened and faded rather than
+replaying a complete musical note. Releases use a 70% base level with compensation
+for quiet recorded upstrokes.
+
+The setting works with all variation modes, is saved, and applies live. Key releases
+do not add to typing statistics.
+
+### Tracking
+
+Choose whether to collect stats **only while sounds are playing** or **always**,
+including when sound playback is off. The default is to track only while sounds
+are playing. Tracking controls live in Settings rather than on the Activity page.
+
+### Guide
+
+The built-in guide covers playback, sound settings, Profile and Activity,
+measurement definitions, privacy, and troubleshooting.
+
+## Profile and Activity
+
+**Profile** shows your lifetime totals, current rank, next-tier progress, streaks,
+and personal records. **Within reach** highlights an unfinished milestone.
+Expand the milestone grid to view all twelve achievements.
+
+**Activity → Overview** includes Week, Month, and Year views, period navigation,
+Words / Time charts, active days, and comparisons against matching elapsed periods.
+Future days are excluded from averages. The yearly calendar supports past years,
+month labels, day tooltips, and clicking a day to open its month. Calendar color
+levels are relative to the selected year.
+
+**Activity → Letter Lab** uses lifetime A–Z key counts. It includes a selectable
+donut of the five most-used letters plus Other, a top-ten leaderboard, a log–log
+rank-frequency chart, top-five share, and Shannon entropy. The Overview date filter
+does not apply to Letter Lab.
+
+### What the numbers mean
+
+Word totals and typing time are estimates based on keyboard activity. Key counts
+represent physical key-down events. OmaVibes does not read your text to measure
+actual words or writing quality. Detailed definitions are in **Settings → Guide**.
+
+### Privacy and stored data
+
+OmaVibes stores aggregate statistics locally. It does not store typed text,
+sentences, key sequences, or per-key timestamps.
+
+| File | Purpose |
+| --- | --- |
+| `~/.local/state/omarchy/omavibes.json` | Pack selection, volume, favorites, appearance, and sound preferences. |
+| `~/.local/state/omarchy/omavibes-analytics.json` | Aggregate typing statistics. |
+| `~/.local/state/omarchy/omavibes-analytics-mode` | Tracking preference. |
+| `~/.config/wayvibes/input_device_path` | Selected keyboard device. |
 
 ## Soundpacks
 
-OmaVibes includes the bundled soundpacks inside the `packs/` directory.
+Bundled recordings and `config.json` mappings live under `packs/`.
 
-The soundpacks are included with the plugin so OmaVibes works immediately after installation without requiring users to download additional soundpacks.
-
-### Custom Soundpacks
-
-OmaVibes also supports user soundpacks through:
+You can override a bundled pack with matching files under:
 
 ```text
-~/wayvibes/<pack-name>/
+~/wayvibes/<pack-folder>/
 ```
 
-A custom soundpack can contain the audio files required by `wayvibes` together with its `config.json`.
+Use the pack's folder name, which may differ from its display name. Matching user
+mappings and recordings take precedence. Missing recordings fall back individually
+to the bundled pack; explicit null or empty mappings stay silent. Custom folders
+do not automatically add new entries to the browser's built-in pack list.
 
-When a matching user soundpack exists, OmaVibes prefers its mappings and recordings.
-Missing recordings fall back individually to the bundled pack. Explicit null or
-empty mappings remain silent.
-
-## How It Works
-
-OmaVibes is implemented as an Omarchy bar widget using Quickshell.
-
-```text
-BarWidget.qml
-    |
-    +-- Panel.qml
-          |
-          +-- OmaVibesState.qml
-                  |
-                  +-- Soundpack selection
-                  +-- Search and filtering
-                  +-- Random playback
-                  +-- Volume control
-                  +-- Profile and rank progression
-                  +-- Typing statistics
-                  +-- Key analytics
-                  +-- Persistent settings
-                  +-- wayvibes process control
-```
-
-The bundled `wayvibes` executable is located at:
-
-```text
-bin/wayvibes
-```
-
-The bundled soundpacks are located at:
-
-```text
-packs/
-```
-
-OmaVibes stores its persistent plugin state at:
-
-```text
-~/.local/state/omarchy/omavibes.json
-```
-
-Typing analytics are stored at:
-
-```text
-~/.local/state/omarchy/omavibes-analytics.json
-```
-
-## Repository Structure
-
-```text
-omavibes/
-├── BarWidget.qml
-├── Panel.qml
-├── OmaVibesState.qml
-├── manifest.json
-├── qmldir
-├── README.md
-├── LICENSE
-├── preview.png
-├── bin/
-│   └── wayvibes
-├── packs/
-│   └── <soundpacks>/
-└── third_party/
-    └── wayvibes/
-```
+See [tools/README.md](tools/README.md) for the recording conversion tools.
 
 ## Development
 
-From the plugin directory, validate the plugin with:
+The UI is QML, with JavaScript helpers for analytics, guide content, and theme
+palettes. `OmaVibesState.qml` manages preferences, playback, and aggregate stats.
+The C++ audio runtime lives under `third_party/wayvibes/src/`; the distributed
+executable is `bin/wayvibes`.
+
+```text
+omavibes/
+├── BarWidget.qml          # Bar entry point
+├── Panel.qml              # Sound browser and settings
+├── OmaVibesState.qml      # Playback, preferences, and stats
+├── AnalyticsView.qml      # Profile and Activity
+├── AnalyticsData.js       # Calendar and statistics helpers
+├── GuideData.js           # In-app guide
+├── VolumeBlocks.qml       # Continuous volume slider
+├── VolumePalette.js       # Theme palette helpers
+├── ThemeGradient.qml      # Shared gradient stops
+├── ThemeIcon.qml          # Achievement badge rendering
+├── manifest.json
+├── qmldir
+├── bin/wayvibes
+├── packs/
+├── tests/
+├── tools/
+└── third_party/wayvibes/
+```
+
+Validate the plugin from the repository directory:
 
 ```bash
 omarchy plugin validate .
 ```
 
-Run QML linting against the Omarchy shell:
+User plugin files under `~/.config/omarchy/plugins/` reload on save. Changes in a
+separate development checkout must be copied into the installed plugin to appear.
 
-```bash
-qmllint -I "$OMARCHY_PATH/shell" \
-  BarWidget.qml \
-  Panel.qml \
-  OmaVibesState.qml
-```
+### Build the audio runtime
 
-After making changes, restart the Omarchy shell:
-
-```bash
-omarchy restart shell
-```
-
-Rebuild the bundled Wayvibes runtime when changing its source:
-
-Building requires a C++17 compiler, `make`, `libevdev`, and the
-`nlohmann-json` development headers. The release workflow installs these
-dependencies separately; a JSON library copy is not bundled in the source.
+Requires a C++17 compiler, `make`, `libevdev`, and `nlohmann-json` development headers.
 
 ```bash
 ./third_party/wayvibes/build.sh
 ```
 
-Run the regression checks after rebuilding:
+The build script updates `bin/wayvibes`. Generated object files under
+`third_party/wayvibes/.build/` are ignored by Git.
+
+### Run checks
 
 ```bash
-python3 tests/test_audio.py
+python3 tests/test_dashboard.py
+python3 tests/test_playback_ui.py
 python3 tests/test_analytics.py
+python3 tests/test_audio.py
+python3 tests/test_variation.py
+python3 tests/test_soundpack_converter.py
 ```
 
-The audio checks use a simulated keyboard and temporary state files, without
-accessing a real keyboard or playing sounds. The analytics checks require
-Qt 6 `qmltestrunner` and the QtTest QML module.
+QML checks require Qt 6 `qmltestrunner` and QtTest. Gradient badge rendering uses
+Qt5Compat GraphicalEffects. Audio checks use simulated input and temporary files;
+they do not read a real keyboard or play sounds. The conversion tools require FFmpeg.
 
-### Before Publishing
-
-Test the following:
-
-* Bar icon appears correctly
-* Panel opens and closes correctly
-* Profile opens correctly
-* Stats opens correctly
-* Soundpack selection works
-* Search filtering works
-* Random playback works
-* Turn Off works
-* Volume control works
-* Per-pack volume is preserved
-* Typing statistics update correctly
-* Key analytics update correctly
-* Rank progress updates correctly
-* Completed achievements appear correctly
-* Shell restart does not break the plugin
-* Plugin can be disabled and enabled again
-* Plugin can be removed cleanly
+Before a release, also check real keyboard playback, theme switching, both
+appearance modes, favorites, search focus, sound variation, release sounds,
+per-pack volume, analytics, and persistence across a shell restart.
 
 ## Removal
 
-Disable the plugin:
-
 ```bash
-omarchy plugin disable mshareef-git.omavibes
+omarchy plugin disable io.github.mshareef-git.omavibes
+omarchy plugin remove io.github.mshareef-git.omavibes
 ```
 
-Remove the plugin:
+Removing the plugin leaves preferences, analytics, the keyboard selection, and
+custom packs outside the plugin directory intact. Remove those separately only
+if you also want to discard that data.
 
-```bash
-omarchy plugin remove mshareef-git.omavibes
-```
+## Credits and license
 
-Removing the plugin does not remove user data stored outside the plugin directory, such as:
+Built for [Omarchy](https://omarchy.org/). OmaVibes includes its Wayvibes runtime
+source under `third_party/wayvibes/`.
 
-```text
-~/.local/state/omarchy/omavibes.json
-~/.local/state/omarchy/omavibes-analytics.json
-~/wayvibes/
-```
-
-These can be removed separately if no longer needed.
-
-## Credits
-
-Built for Omarchy Quattro.
-
-Omarchy: [https://omarchy.org/](https://omarchy.org/)
-
-## License
-
-OmaVibes is licensed under the MIT License.
-
-See `LICENSE` for the complete license text.
+Licensed under the MIT License. See [LICENSE](LICENSE).

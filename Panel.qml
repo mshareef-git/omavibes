@@ -173,8 +173,8 @@ Panel {
         root.activeView = "sounds"
         root.controller.show()
         Qt.callLater(function() {
-            if (searchField)
-                searchField.forceActiveFocus()
+            if (omaState.isPlaying) keyCatcher.forceActiveFocus()
+            else if (searchField) searchField.forceActiveFocus()
         })
     }
 
@@ -235,15 +235,29 @@ Panel {
         )
     }
 
+    function activatePack(name) {
+        omaState.togglePack(name)
+        root.highlightedIndex = -1
+        keyCatcher.forceActiveFocus()
+    }
+
     function playHighlighted() {
-        if (
-            highlightedIndex >= 0 &&
-            highlightedIndex < filteredPacks.length
-        ) {
-            omaState.play(
-                filteredPacks[highlightedIndex].name
-            )
+        if (highlightedIndex >= 0 && highlightedIndex < filteredPacks.length)
+            activatePack(filteredPacks[highlightedIndex].name)
+    }
+
+    component BrightScrollBar: ScrollBar {
+        id: scroll
+        policy: ScrollBar.AsNeeded
+        implicitWidth: 11
+        minimumSize: 0.15
+        contentItem: Rectangle {
+            implicitWidth: 11
+            implicitHeight: 48
+            radius: 5
+            color: scroll.pressed || scroll.hovered ? Color.accent : Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.72)
         }
+        background: Rectangle { radius: 5; color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.1) }
     }
 
     KeyboardPanel {
@@ -332,7 +346,7 @@ Panel {
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.settingsPage === "menu" ? "Settings" : root.settingsPage === "keyboard" ? "Keyboard input" : root.settingsPage === "random" ? "Random playback" : root.settingsPage === "tracking" ? "Tracking" : "Guide"
+                            text: root.settingsPage === "menu" ? "Settings" : root.settingsPage === "keyboard" ? "Keyboard input" : root.settingsPage === "random" ? "Random playback" : root.settingsPage === "tracking" ? "Tracking" : root.settingsPage === "variation" ? "Sound Variation" : root.settingsPage === "release" ? "Key Release Sound" : "Guide"
                             color: Color.popups.text; font.family: root.uiFont; font.pixelSize: 16; font.bold: true
                         }
                     }
@@ -345,7 +359,7 @@ Panel {
                         contentWidth: width
                         contentHeight: settingsContent.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: BrightScrollBar {}
                         Column {
                             id: settingsContent
                             width: settingsScroll.width - 10
@@ -355,6 +369,8 @@ Panel {
                         visible: root.settingsPage === "menu"
                         SettingsRow { title: "Keyboard input"; detail: "Choose the keyboard to listen to"; onActivated: root.settingsPage = "keyboard" }
                         SettingsRow { title: "Random playback"; detail: omaState.randomFromFavorites ? "Favorites only" : "All soundpacks"; onActivated: root.settingsPage = "random" }
+                        SettingsRow { title: "Sound Variation"; detail: ({classic: "Classic", roundRobin: "Round Robin", dynamic: "Dynamic", natural: "Natural"})[omaState.soundVariation]; onActivated: root.settingsPage = "variation" }
+                        SettingsRow { title: "Key Release Sound"; detail: omaState.keyReleaseSound ? "On · simulated release sounds" : "Off"; onActivated: root.settingsPage = "release" }
                         SettingsRow { title: "Tracking"; detail: "Choose when typing statistics are collected"; onActivated: root.settingsPage = "tracking" }
                         SettingsRow { title: "Guide"; detail: "Setup, sound troubleshooting, and everyday use"; onActivated: { root.guideTopic = ""; root.settingsPage = "guide" } }
                     }
@@ -476,6 +492,22 @@ Panel {
                             }
                             Column {
                                 width: parent.width; spacing: Style.space(8)
+                                visible: root.settingsPage === "variation"
+                                SettingsRow { title: "Classic (Default)"; detail: "Original samples, pitch, and volume"; choice: true; chosen: omaState.soundVariation === "classic"; onActivated: omaState.setSoundVariation("classic") }
+                                SettingsRow { title: "Round Robin"; detail: "Cycle through compatible ordinary-key samples"; choice: true; chosen: omaState.soundVariation === "roundRobin"; onActivated: omaState.setSoundVariation("roundRobin") }
+                                SettingsRow { title: "Dynamic"; detail: "Mapped samples with pitch and volume variation"; choice: true; chosen: omaState.soundVariation === "dynamic"; onActivated: omaState.setSoundVariation("dynamic") }
+                                SettingsRow { title: "Natural"; detail: "Shuffled samples with pitch and volume variation"; choice: true; chosen: omaState.soundVariation === "natural"; onActivated: omaState.setSoundVariation("natural") }
+                                Text { width: parent.width; text: "Applies live. Pitch varies by ±7% and volume by ±8%. Special keys keep their original sounds. Packs with one compatible sample keep using it."; textFormat: Text.PlainText; color: Color.muted; font.family: root.uiFont; font.pixelSize: 13; wrapMode: Text.WordWrap }
+                            }
+                            Column {
+                                width: parent.width; spacing: Style.space(8)
+                                visible: root.settingsPage === "release"
+                                SettingsRow { title: "Off (Default)"; detail: "Play sounds only when keys are pressed"; choice: true; chosen: !omaState.keyReleaseSound; onActivated: omaState.setKeyReleaseSound(false) }
+                                SettingsRow { title: "On"; detail: "Add a short sound when any key is released"; choice: true; chosen: omaState.keyReleaseSound; onActivated: omaState.setKeyReleaseSound(true) }
+                                Text { width: parent.width; text: "Only confidently detected two-click recordings are split; uncertain recordings keep the complete press. Releases use 70% volume, with a smooth tail. Long notes use a short simulated release. Includes Space, Enter, Backspace, and modifiers. Works with all variation modes and applies live."; textFormat: Text.PlainText; color: Color.muted; font.family: root.uiFont; font.pixelSize: 13; wrapMode: Text.WordWrap }
+                            }
+                            Column {
+                                width: parent.width; spacing: Style.space(8)
                                 visible: root.settingsPage === "tracking"
                                 SettingsRow { title: "While sounds are on"; detail: "Track only when a soundpack is playing"; choice: true; chosen: omaState.trackingMode === "onlyWhenSound"; onActivated: omaState.setTrackingMode("onlyWhenSound") }
                                 SettingsRow { title: "Whenever OmaVibes is enabled"; detail: "Track even when sound playback is off"; choice: true; chosen: omaState.trackingMode === "always"; onActivated: omaState.setTrackingMode("always") }
@@ -499,6 +531,16 @@ Panel {
                     }
                 }
 
+                }
+
+                Text {
+                    width: parent.width
+                    visible: root.activeView === "sounds" && (omaState.playbackError !== "" || omaState.playbackWarning !== "")
+                    text: omaState.playbackError || omaState.playbackWarning
+                    textFormat: Text.PlainText
+                    color: omaState.playbackError ? Color.urgent : Color.muted
+                    font.family: root.uiFont; font.pixelSize: 12
+                    wrapMode: Text.WordWrap
                 }
 
                 // ─────────────────────────
@@ -575,13 +617,11 @@ Panel {
                             spacing: 2
 
                             model: root.filteredPacks
-                            ScrollBar.vertical: ScrollBar {
-                                policy: ScrollBar.AsNeeded
-                            }
+                            ScrollBar.vertical: BrightScrollBar {}
 
 
                             delegate: Rectangle {
-                                width: packList.width
+                                width: packList.width - 15
                                 height: 38
 
                                 radius: 8
@@ -683,8 +723,7 @@ Panel {
                                     hoverEnabled: true
 
                                     onClicked: {
-                                        root.highlightedIndex = index
-                                        omaState.play(modelData.name)
+                                        root.activatePack(modelData.name)
                                     }
                                 }
                             }
@@ -737,7 +776,7 @@ Panel {
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "\uedec"; color: Color.accent; font.family: root.uiFont; font.pixelSize: 20 }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Random"; color: Color.popups.text; font.family: root.uiFont; font.pixelSize: 13; font.bold: true }
                             }
-                            MouseArea { id: randomMouse; anchors.fill: parent; hoverEnabled: true; onClicked: omaState.randomPack() }
+                            MouseArea { id: randomMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { omaState.randomPack(); root.highlightedIndex = -1; keyCatcher.forceActiveFocus() } }
                         }
 
                         Rectangle { width: parent.width; height: (parent.height - 3 * parent.spacing) / 4; radius: 10
@@ -889,7 +928,7 @@ Panel {
                             omaState.isPlaying && omaState.currentPack
                                 ? "Now playing: " +
                                   root.formatPackName(omaState.currentPack)
-                                : "Now playing: None"
+                                : omaState.requestedPack ? "Loading: " + root.formatPackName(omaState.requestedPack) : "Now playing: None"
 
                         color: Color.muted
                         font.family: root.uiFont
@@ -999,9 +1038,7 @@ Panel {
 
                         boundsBehavior: Flickable.StopAtBounds
 
-                        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AsNeeded
-                        }
+                        ScrollBar.vertical: BrightScrollBar {}
 
                         Column {
                             id: analyticsContent

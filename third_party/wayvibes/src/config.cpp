@@ -1,4 +1,5 @@
 #include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -72,7 +73,9 @@ std::unordered_map<int, std::string> loadKeySoundMappings(const std::string &con
     if (configJson.contains("defines")) {
       for (auto &[key, value] : configJson["defines"].items()) {
         int keyCode = std::stoi(key);
-        if (!value.is_null()) {
+        if (value.is_null() || (value.is_string() && value.get<std::string>().empty())) {
+          keySoundMap[keyCode] = "";
+        } else {
           std::string soundFile = value.get<std::string>();
           keySoundMap[keyCode] = soundFile;
 
@@ -100,9 +103,32 @@ std::unordered_map<int, std::string> loadKeySoundMappings(const std::string &con
     if (keySoundMap.find(111) != keySoundMap.end() && keySoundMap.find(110) == keySoundMap.end()) {
       keySoundMap[110] = keySoundMap[111];
     }
-  } catch (json::exception &e) {
+  } catch (const std::exception &e) {
     std::cerr << "Error parsing config.json: " << e.what() << std::endl;
   }
 
   return keySoundMap;
+}
+
+std::unordered_map<int,std::string> loadPackSoundMappings(const std::string &bundled,const std::string &user) {
+  namespace fs=std::filesystem;
+  auto base=loadKeySoundMappings(bundled+"/config.json");
+  auto result=base;
+  const bool overridden=!user.empty() && fs::is_regular_file(fs::path(user)/"config.json");
+  auto custom=overridden?loadKeySoundMappings(user+"/config.json"):base;
+  for(const auto &[code,file]:custom) result[code]=file;
+  for(auto &[code,file]:result) {
+    if(file.empty()) continue;
+    const fs::path local=fs::path(overridden?user:bundled)/file;
+    const fs::path stock=fs::path(bundled)/file;
+    if(fs::is_regular_file(local)) file=fs::absolute(local).string();
+    else if(fs::is_regular_file(stock)) file=fs::absolute(stock).string();
+    else {
+      auto original=base.find(code);
+      if(original!=base.end() && !original->second.empty() && fs::is_regular_file(fs::path(bundled)/original->second))
+        file=fs::absolute(fs::path(bundled)/original->second).string();
+      else {std::cerr<<"Warning: Missing mapped recording for key "<<code<<": "<<file<<std::endl;file.clear();}
+    }
+  }
+  return result;
 }

@@ -1,22 +1,19 @@
 TARGET = wayvibes
-
-SRC = src/main.cpp src/audio.cpp src/device.cpp src/config.cpp src/analytics.cpp src/secure_file.cpp
-INC = -Isrc
-CXXFLAGS = -std=c++17 -O2 $(INC)
+SRC = src/main.cpp src/audio.cpp src/miniaudio.cpp src/device.cpp src/config.cpp src/analytics.cpp src/secure_file.cpp
+OBJ = $(SRC:src/%.cpp=.build/%.o)
+CXXFLAGS = -std=c++17 -O2 -Isrc -MMD -MP
 LIBS = -levdev
-
 all: $(TARGET)
-
-$(TARGET): $(SRC) src/miniaudio.h
-	g++ $(CXXFLAGS) -o $(TARGET) $(SRC) $(LIBS)
-
+$(TARGET): $(OBJ)
+	g++ -o $@ $(OBJ) $(LIBS)
+.build/%.o: src/%.cpp
+	@mkdir -p .build
+	g++ $(CXXFLAGS) -c $< -o $@
+-include $(OBJ:.o=.d)
+clean:
+	rm -rf .build $(TARGET)
 install: $(TARGET)
 	install -Dm755 $(TARGET) -t /usr/local/bin
-
 uninstall:
 	rm -f /usr/local/bin/$(TARGET)
-
-clean:
-	rm -f $(TARGET)
-
 .PHONY: all install clean uninstall

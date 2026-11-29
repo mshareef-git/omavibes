@@ -59,7 +59,6 @@ QtObject {
         { name: "8 bit",                                folder: "8 bit" },
         { name: "Glass",                                folder: "Glass" },
         { name: "Fight",                                folder: "Fight" },
-        { name: "topre",                                folder: "topre" },
         { name: "novelkeys-cream",                      folder: "novelkeys-cream" },
         { name: "kailh-box-navy",                       folder: "kailh-box-navy" },
         { name: "IBM-buckling-spring",                  folder: "IBM-buckling-spring" },
@@ -170,6 +169,21 @@ QtObject {
     property bool playbackRestored: false
     readonly property int defaultVolume: 3
 
+    property string soundVariation: "classic"
+    property bool keyReleaseSound: false
+    function setKeyReleaseSound(enabled) {
+        keyReleaseSound = enabled
+        save()
+    }
+
+    property bool savePending: false
+
+    function setSoundVariation(mode) {
+        if (["classic", "roundRobin", "dynamic", "natural"].indexOf(mode) < 0) return
+        soundVariation = mode
+        save()
+    }
+
     function volumeFor(packName) {
         return packVolumes[packName] !== undefined ? packVolumes[packName] : defaultVolume
     }
@@ -186,41 +200,75 @@ QtObject {
         play(currentPack)
     }
 
-    function play(packName) {
-        const pack = packs.find(p => p.name === packName)
-        if (!pack) return
+    function togglePack(packName) {
+        if (requestedPack === packName || (isPlaying && currentPack === packName)) stop()
+        else play(packName)
+    }
 
-        stopProc.running = true
-        stopProc.exited.connect(function onExit() {
-            stopProc.exited.disconnect(onExit)
-            startTimer.packFolder = pack.folder
-            startTimer.packName = pack.name
-            startTimer.start()
-        })
+    property string requestedPack: ""
+    property string playbackError: ""
+    property string playbackWarning: ""
+    property string runtimeError: ""
+    property bool soundBusy: false
+    property bool restartSound: false
+    property bool analyticsBusy: false
+
+    function play(packName) {
+        if (!packs.some(p => p.name === packName)) return
+        requestedPack = packName
+        playbackError = ""
+        playbackWarning = ""
+        if (soundBusy) {
+            restartSound = true
+            launchProc.running = false
+        } else startSound()
+    }
+
+    function startSound() {
+        if (!requestedPack || soundBusy) return
+        if (trackingMode !== "always" && analyticsBusy) return
+        if (!inputDeviceLoaded || !trackingModePreferenceLoaded) return
+        if (!inputDevicePath) {
+            playbackError = "Choose your keyboard in Settings → Keyboard input."
+            requestedPack = ""
+            return
+        }
+        const pack = packs.find(p => p.name === requestedPack)
+        if (!pack) return
+        runtimeError = ""
+        const args = [pluginBin, pluginPacksDir + pack.folder,
+                      "--override-pack", userPacksDir + pack.folder,
+                      "--pack-name", pack.name, "-v", String(volumeFor(pack.name) * 2),
+                      "--variation-state", stateFile]
+        if (trackingMode === "always") args.push("--no-analytics")
+        launchProc.command = args
+        soundBusy = true
+        currentPack = ""
+        isPlaying = false
+        launchProc.running = true
+        soundStartupTimer.restart()
     }
 
     function stop() {
-        stopProc.running = true
-        state.currentPack = ""
-        state.isPlaying = false
+        requestedPack = ""
+        restartSound = false
+        soundStartupTimer.stop()
+        launchProc.running = false
+        currentPack = ""
+        isPlaying = false
+        playbackError = ""
         save()
-        if (state.trackingMode === "always") {
-            startAnalyticsAfterStopTimer.restart()
-        }
-    }
-
-    property Timer startAnalyticsAfterStopTimer: Timer {
-        interval: 300
-        repeat: false
-        onTriggered: state.startAnalyticsProcess()
+        if (trackingMode === "always") startAnalyticsProcess()
     }
 
     function setVolume(vol) {
-        if (!currentPack) return
-        packVolumes[currentPack] = vol
-        packVolumesChanged()
-        save()
-        play(currentPack)
+        if (!currentPack || !isPlaying) return
+        const next = Math.max(1, Math.min(10, Math.round(Number(vol) || defaultVolume)))
+        if (packVolumes[currentPack] === next) return
+        const updated = Object.assign({}, packVolumes)
+        updated[currentPack] = next
+        packVolumes = updated
+        save() // The running engine reads this value; no process restart.
     }
 
     function randomPack() {
@@ -257,52 +305,53 @@ QtObject {
         ]
         writeInputDeviceProc.running = true
 
-        if (currentPack)
-            play(currentPack)
+        if (requestedPack || currentPack)
+            play(requestedPack || currentPack)
     }
 
-    property Process stopProc: Process {
-        command: ["pkill", "-x", "wayvibes"]
-    }
-
-    property Timer startTimer: Timer {
-        id: startTimer
-        interval: 300
-        property string packFolder: ""
-        property string packName: ""
-
+    property Timer soundStartupTimer: Timer {
+        interval: 15000
         onTriggered: {
-            const volumeValue = Number(state.volumeFor(packName))
-            const volume = Number.isFinite(volumeValue)
-                ? Math.max(1, Math.min(10, Math.round(volumeValue)))
-                : state.defaultVolume
-
-            const pluginBin = shellQuote(state.pluginBin)
-            const pluginPackDir = shellQuote(state.pluginPacksDir + packFolder)
-            const userPackDir = shellQuote(state.userPacksDir + packFolder)
-
-            const launchCmd =
-                "export PIPEWIRE_LATENCY=\"64/48000\" PULSE_LATENCY_MSEC=1; " +
-                "BIN=" + pluginBin + "; " +
-                "PACK_DIR=" + pluginPackDir + "; " +
-                "[ -d " + userPackDir + " ] && PACK_DIR=" + userPackDir + "; " +
-                "if [ \"" + String(state.trackingMode) + "\" = \"always\" ]; then " +
-                "$BIN \"$PACK_DIR/\" -v " + String(volume) + " --no-analytics -bg; " +
-                "$BIN --analytics-only --background; " +
-                "else " +
-                "$BIN \"$PACK_DIR/\" -v " + String(volume) + " -bg; " +
-                "fi"
-
-            launchProc.command = ["bash", "-c", launchCmd]
-            launchProc.running = true
-
-            state.currentPack = packName
-            state.isPlaying = true
-            state.save()
+            state.playbackError = "Playback did not start. Check your keyboard and audio output."
+            state.requestedPack = ""
+            state.restartSound = false
+            launchProc.running = false
+            if (!launchProc.running) state.soundBusy = false
         }
     }
 
-    property Process launchProc: Process {}
+    property Process launchProc: Process {
+        stdout: SplitParser {
+            onRead: function(line) {
+                if (line !== "OMAVIBES_READY" || !state.requestedPack || state.restartSound) return
+                state.soundStartupTimer.stop()
+                state.currentPack = state.requestedPack
+                state.isPlaying = true
+                state.save()
+                if (state.trackingMode === "always") state.startAnalyticsProcess()
+            }
+        }
+        stderr: SplitParser {
+            onRead: function(line) {
+                if (line.startsWith("Warning:")) state.playbackWarning = line
+                else state.runtimeError = line
+            }
+        }
+        onExited: function(exitCode) {
+            state.soundStartupTimer.stop()
+            state.soundBusy = false
+            state.isPlaying = false
+            if (state.restartSound && state.requestedPack) {
+                state.restartSound = false
+                state.startSound()
+            } else if (state.requestedPack) {
+                state.playbackError = state.runtimeError || "Playback stopped. Check the keyboard connection and audio output."
+                state.requestedPack = ""
+                state.currentPack = ""
+                state.save()
+            }
+        }
+    }
 
     property Process keyboardDeviceProc: Process {
         command: [state.pluginBin, "--list-devices"]
@@ -324,6 +373,8 @@ QtObject {
                 state.inputDevicePath = text.trim()
                 state.inputDeviceLoaded = true
                 state.restorePlayback()
+                if (state.requestedPack && !state.soundBusy) state.startSound()
+                if (state.trackingMode === "always") state.startAnalyticsProcess()
             }
         }
     }
@@ -335,11 +386,14 @@ QtObject {
     }
 
     function save() {
+        if (writeProc.running) { savePending = true; return }
         const payload = JSON.stringify({
             currentPack: currentPack,
             packVolumes: packVolumes,
             favoritePacks: favoritePacks,
-            randomFromFavorites: randomFromFavorites
+            randomFromFavorites: randomFromFavorites,
+            soundVariation: soundVariation,
+            keyReleaseSound: keyReleaseSound
         })
         writeProc.command = [
             state.pluginBin,
@@ -350,7 +404,11 @@ QtObject {
         writeProc.running = true
     }
 
-    property Process writeProc: Process {}
+    property Process writeProc: Process {
+        onExited: {
+            if (state.savePending) { state.savePending = false; state.save() }
+        }
+    }
 
     property Process readProc: Process {
         id: readProc
@@ -359,11 +417,20 @@ QtObject {
             onStreamFinished: {
                 try {
                     const data = JSON.parse(text)
-                    if (data.currentPack) state.currentPack = data.currentPack
-                    if (data.packVolumes) state.packVolumes = data.packVolumes
-                    if (data.favoritePacks) state.favoritePacks = data.favoritePacks
+                    if (data.currentPack && state.packs.some(p => p.name === data.currentPack)) state.currentPack = data.currentPack
+                    if (data.packVolumes) {
+                        const volumes = {}
+                        for (const name in data.packVolumes) if (state.packs.some(p => p.name === name)) volumes[name] = data.packVolumes[name]
+                        state.packVolumes = volumes
+                    }
+                    if (Array.isArray(data.favoritePacks)) state.favoritePacks = data.favoritePacks.filter(name => state.packs.some(p => p.name === name))
                     if (data.randomFromFavorites !== undefined) state.randomFromFavorites = data.randomFromFavorites
+                    if (["classic", "roundRobin", "dynamic", "natural"].indexOf(data.soundVariation) >= 0) state.soundVariation = data.soundVariation
+                    state.keyReleaseSound = data.keyReleaseSound === true
                     state.isPlaying = false
+                    if (data.currentPack && !state.currentPack) state.stop()
+                    else if ((Array.isArray(data.favoritePacks) && data.favoritePacks.length !== state.favoritePacks.length) ||
+                             (data.packVolumes && Object.keys(data.packVolumes).length !== Object.keys(state.packVolumes).length)) state.save()
                 } catch (e) {
                 }
                 state.stateLoaded = true
@@ -1057,9 +1124,10 @@ QtObject {
 
     function startAnalyticsProcess() {
         if (state.trackingMode !== "always") return
-        if (analyticsOnlyProc.running) return
+        if (analyticsBusy || !inputDeviceLoaded || !inputDevicePath || !trackingModePreferenceLoaded || (soundBusy && !isPlaying)) return
+        analyticsBusy = true
 
-        analyticsOnlyProc.command = [state.pluginBin, "--analytics-only", "--background"]
+        analyticsOnlyProc.command = [state.pluginBin, "--analytics-only"]
         analyticsOnlyProc.running = true
     }
 
@@ -1077,12 +1145,13 @@ QtObject {
         ]
         analyticsModeWriteProc.running = true
 
-        if (isPlaying && currentPack) {
-            play(currentPack)
+        if (mode !== "always") analyticsOnlyProc.running = false
+        if (requestedPack || currentPack) {
+            play(requestedPack || currentPack)
         } else if (mode === "always") {
             startAnalyticsProcess()
         } else {
-            stopProc.running = true
+            analyticsOnlyProc.running = false
         }
     }
 
@@ -1103,7 +1172,12 @@ QtObject {
 
     property Process analyticsWriteProc: Process {}
     property Process analyticsModeWriteProc: Process {}
-    property Process analyticsOnlyProc: Process {}
+    property Process analyticsOnlyProc: Process {
+        onExited: {
+            state.analyticsBusy = false
+            if (state.requestedPack && !state.soundBusy) state.startSound()
+        }
+    }
 
     property Process analyticsModeReadProc: Process {
         id: analyticsModeReadProc
@@ -1118,6 +1192,7 @@ QtObject {
                 } else {
                     state.loadAnalytics()
                 }
+                if (state.requestedPack && !state.soundBusy) state.startSound()
             }
         }
     }

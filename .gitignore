@@ -17,3 +17,5 @@ tmp/
 # Personal/runtime state
 analytics.json
 omavibes-analytics.json
+
+third_party/wayvibes/.build/

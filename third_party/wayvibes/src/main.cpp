@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <csignal>
+#include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -19,11 +21,14 @@ void printHelp() {
       << "Options:\n"
       << "  --device              Select input device\n"
       << "  --list-devices        List keyboard-capable input devices\n"
-      << "  -v <volume>           Set volume (0.0-10.0) (default: 1.0)\n"
+      << "  -v <volume>           Set output gain (0.0-20.0) (default: 1.0)\n"
       << "  --background, -bg     Run in background (detached from terminal)\n"
       << "  --analytics-only      Track keyboard analytics without playing sounds\n"
       << "  --no-analytics        Disable analytics for this sound process\n"
       << "  --write-file <path> <data>  Securely write a plugin state/config file\n"
+      << "  --variation-state <path>  Watch OmaVibes state for live sound variation\n"
+      << "  --override-pack <path>  Prefer user recordings, filling missing files from bundled pack\n"
+      << "  --pack-name <name>     Read this pack's volume live from state\n"
       << "  --help, -h            Show this help message\n"
       << "Note: default soundpack path is './' (current directory)\n"
       << "Example: wayvibes ~/wayvibes/akko_lavender_purples/ -v 3"
@@ -36,6 +41,7 @@ int main(int argc, char *argv[]) {
   std::string soundpackPath = "./";
   float volume = 1.0f;
   std::string configDir;
+  std::string variationStatePath, overridePack, packName;
   bool silent = false;
   bool analyticsOnly = false;
   bool noAnalytics = false;
@@ -72,6 +78,12 @@ int main(int argc, char *argv[]) {
       }
       return 0;
 
+    } else if (argument == "--variation-state") {
+      if (i + 1 >= argc) { std::cerr << "Missing variation state path" << std::endl; return 1; }
+      variationStatePath = argv[++i];
+    } else if (argument == "--override-pack" || argument == "--pack-name") {
+      if(i+1>=argc){std::cerr<<"Missing value for "<<argument<<std::endl;return 1;}
+      if(argument=="--override-pack")overridePack=argv[++i];else packName=argv[++i];
     } else if (argument == "--device") {
       saveInputDevice(configDir);
       return 0;
@@ -138,6 +150,9 @@ int main(int argc, char *argv[]) {
     freopen("/dev/null", "w", stderr);
   }
 
+  std::signal(SIGTERM,requestAudioStop);
+  std::signal(SIGINT,requestAudioStop);
+
   if (analyticsOnly) {
     std::string devicePath = getInputDevicePath(configDir);
 
@@ -171,7 +186,7 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
-  volume = std::clamp(volume, 0.0f, 10.0f);
+  volume = std::isfinite(volume)?std::clamp(volume, 0.0f, 20.0f):1.0f;
 
   std::string devicePath = getInputDevicePath(configDir);
   if (devicePath.empty()) {
@@ -204,7 +219,7 @@ int main(int argc, char *argv[]) {
   }
 
   std::unordered_map<int, std::string> keySoundMap =
-      loadKeySoundMappings(soundpackPath + "/config.json");
+      loadPackSoundMappings(soundpackPath,overridePack);
 
 
   runMainLoop(
@@ -213,7 +228,9 @@ int main(int argc, char *argv[]) {
       volume,
       soundpackPath,
       false,
-      !noAnalytics);
+      !noAnalytics,
+      variationStatePath,
+      packName);
 
   uninitializeAudioEngine();
   return 0;

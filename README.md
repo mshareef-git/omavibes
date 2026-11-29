@@ -126,7 +126,9 @@ Use the search field to filter the available soundpacks by name.
 
 ### Play a Soundpack
 
-Click any soundpack in the list to start playing it.
+Click a soundpack to start playing it. Click the active pack again to turn it off.
+After choosing a pack, typing no longer edits the search field; click Search to
+resume filtering.
 
 The currently selected soundpack is highlighted and marked with a check.
 
@@ -193,8 +195,40 @@ Click **Turn Off** to stop the currently playing typing sounds.
 ### Volume
 
 Use the volume slider to adjust the current soundpack's volume from 1 to 10.
+The displayed level maps to twice the original output gain: level 10 now uses
+gain 20, giving twice the previous maximum signal amplitude.
 
-Each soundpack can have its own saved volume level.
+Each soundpack remembers its volume. Changes apply live without restarting playback.
+Pack levels are balanced at load time, and stereo-linked peak protection prevents
+overlapping sounds from hard clipping. Your system application volume also affects
+Wayvibes independently of this slider.
+
+### Key Release Sound
+
+Open **Settings → Key Release Sound** and choose **On** to add a simulated
+release sound for every key, including Space, Enter, Backspace, and modifiers.
+Only high-confidence two-click recordings are split in memory: key-down
+plays the first part, and key-up plays the later click. Uncertain recordings keep their complete key-down sound and reuse
+an audible portion for release. Long simulated releases are limited to 250 ms with
+a smooth tail fade, instead of replaying an entire musical note. Releases retain their natural decay with a
+short end fade, rather than a fixed 45 ms cutoff. Their volume is 70%, with
+bounded level compensation for quieter recorded upstrokes. It works with all variation modes.
+The preference is saved, applies live, and defaults to **Off**. Releases do not
+add to typing statistics. No extra recordings are generated.
+
+### Sound Variation
+
+Open **Settings → Sound Variation** to choose a mode:
+
+* **Classic (Default)** — Keeps the original sample mapping and pitch. Shared loudness balancing and output protection still apply.
+* **Round Robin** — Cycles sequentially through compatible ordinary-key recordings.
+* **Dynamic** — Keeps each key's original recording and varies pitch by up to ±7% and volume by up to ±8%.
+* **Natural** — Shuffles compatible recordings without immediate repetition and applies the same pitch and volume variation.
+
+This preference is saved globally and applies during playback without restarting,
+normally within 250 ms of saving. Special keys retain their original playback.
+Packs with only one compatible recording reuse it; Dynamic and Natural can still
+vary its pitch and volume. No additional audio files are generated.
 
 ## Soundpacks
 
@@ -212,7 +246,9 @@ OmaVibes also supports user soundpacks through:
 
 A custom soundpack can contain the audio files required by `wayvibes` together with its `config.json`.
 
-When a matching user soundpack exists, OmaVibes can use the user version instead of the bundled version.
+When a matching user soundpack exists, OmaVibes prefers its mappings and recordings.
+Missing recordings fall back individually to the bundled pack. Explicit null or
+empty mappings remain silent.
 
 ## How It Works
 

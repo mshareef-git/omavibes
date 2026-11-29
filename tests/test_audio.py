@@ -23,10 +23,12 @@ with tempfile.TemporaryDirectory(prefix="omavibes-audio-tests-") as directory:
     mapping_test.write_text(r'''
 #include <cassert>
 #include <fstream>
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <linux/input-event-codes.h>
 std::unordered_map<int, std::string> loadKeySoundMappings(const std::string &);
+std::unordered_map<int,std::string> loadPackSoundMappings(const std::string &,const std::string &);
 int main(int argc, char **argv) {
     std::ofstream(argv[1]) << R"({"defines":{
       "3675":"super.wav","3667":"delete.wav","57416":"up.wav",
@@ -54,6 +56,19 @@ int main(int argc, char **argv) {
     std::ofstream(argv[1]) << R"({"defines":{"60999":"alias.wav","71":"native.wav"}})";
     keys = loadKeySoundMappings(argv[1]);
     assert(keys.at(KEY_KP7) == "native.wav");
+    namespace fs=std::filesystem;
+    auto base=fs::path(argv[1]).parent_path()/"base";auto user=base.parent_path()/"user";
+    fs::create_directories(base);fs::create_directories(user);
+    std::ofstream(base/"config.json") << R"({"defines":{"30":"a.wav","57":"space.wav","28":"enter.wav","14":"back.wav"}})";
+    for(auto name:{"a.wav","space.wav","enter.wav","back.wav"}) std::ofstream(base/name)<<"audio";
+    std::ofstream(user/"config.json") << R"({"defines":{"30":"missing.wav","57":"own.wav","28":null}})";
+    std::ofstream(user/"own.wav")<<"audio";
+    auto resolved=loadPackSoundMappings(base.string(),user.string());
+    assert(resolved.at(30)==(base/"a.wav").string());
+    assert(resolved.at(57)==(user/"own.wav").string());
+    assert(resolved.at(28).empty());
+    assert(resolved.at(14)==(base/"back.wav").string());
+
 }
 ''')
     executable = temporary / "mapping-test"

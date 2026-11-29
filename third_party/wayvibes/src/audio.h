@@ -12,6 +12,7 @@ void uninitializeAudioEngine();
 
 void playSound(const std::string &soundFile);
 void setVolume(float volume);
+void requestAudioStop(int signal);
 
 void runMainLoop(
     const std::string &devicePath,
@@ -19,6 +20,8 @@ void runMainLoop(
     float volume,
     const std::string &soundpackPath,
     bool analyticsOnly = false,
-    bool analyticsEnabled = true);
+    bool analyticsEnabled = true,
+    const std::string &variationStatePath = "",
+    const std::string &packName = "");
 
 #endif // AUDIO_H

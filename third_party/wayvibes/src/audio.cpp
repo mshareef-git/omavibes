@@ -44,12 +44,6 @@ void uninitializeAudioEngine() {
   ma_engine_uninit(&engine);
 }
 
-void playSound(const std::string &soundFile) {
-  if (ma_engine_play_sound(&engine, soundFile.c_str(), NULL) != MA_SUCCESS) {
-    std::cerr << "Error playing sound: " << soundFile << std::endl;
-  }
-}
-
 void setVolume(float volume) {
   ma_engine_set_volume(&engine, volume);
 }
@@ -81,9 +75,6 @@ PlaybackPreferences readPlaybackPreferences(const std::string &path, PlaybackPre
   return {value != data.end() && value->is_string()
       ? variation::parse(value->get<std::string>()) : variation::Mode::Classic,
       release != data.end() && release->is_boolean() && release->get<bool>(),gain};
-}
-variation::Mode readVariationMode(const std::string &path, variation::Mode current) {
-  return readPlaybackPreferences(path, {current, false}).mode;
 }
 
 struct SoundVoicePool {

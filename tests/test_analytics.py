@@ -16,7 +16,7 @@ root = Path(__file__).resolve().parent.parent
 source = (root / "OmaVibesState.qml").read_text()
 helpers = source[
     source.index("    readonly property var keyStatsCache:"):
-    source.index("    function keyCategoryCounts()")
+    source.index("    // One playful remark")
 ]
 reader = source.index("    property Process analyticsReadProc:")
 start = source.index("            onStreamFinished: {", reader)

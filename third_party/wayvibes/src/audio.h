@@ -10,7 +10,6 @@ extern ma_engine engine;
 ma_result initializeAudioEngine();
 void uninitializeAudioEngine();
 
-void playSound(const std::string &soundFile);
 void setVolume(float volume);
 void requestAudioStop(int signal);
 

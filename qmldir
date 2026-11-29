@@ -1,1 +1,5 @@
 singleton OmaVibesState 1.0 OmaVibesState.qml
+AnalyticsView 1.0 AnalyticsView.qml
+VolumeBlocks 1.0 VolumeBlocks.qml
+ThemeGradient 1.0 ThemeGradient.qml
+ThemeIcon 1.0 ThemeIcon.qml

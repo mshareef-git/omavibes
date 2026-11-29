@@ -1,5 +1,5 @@
-# OmaVibes: Type with Cozy Sound
-OmaVibes gives you cozy typing sound effects with over 40+ sounds, gamified typing stats with ranks, detailed analytics, random playback, and volume control for the Omarchy bar.
+# OmaVibes 2.0: Typing Sound Effects and Stats
+OmaVibes brings typing sound effects and local stats to the Omarchy bar. Choose from 139 soundpacks with mechanical keyboard clicks, soft ASMR, musical tones, and playful effects.
 
 ---
 
@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/1af267b1-29c0-4423-8530-0c5b8d533819
 ## What is OmaVibes?
 OmaVibes is an Omarchy bar widget that plays cozy typing sound effects whenever you type.
 
-It comes with over 40+ sounds across the bundled soundpacks, along with search, random playback, volume control, a typing profile, gamified ranks, achievements, and detailed typing analytics.
+It includes 139 bundled soundpacks, favorites, four sound variation modes, optional release sounds, per-pack volume, a typing profile, and local activity charts.
 
 OmaVibes uses **wayvibes** as its typing sound runtime. It listens for keyboard input and plays the selected sound effects while you type. The required runtime is bundled with OmaVibes, so no separate `wayvibes` installation is required.
 
@@ -38,7 +38,7 @@ OmaVibes uses **wayvibes** as its typing sound runtime. It listens for keyboard 
 ## Features
 
 * **Omarchy bar integration** — Open OmaVibes directly from the top bar.
-* **40+ typing sounds** — A collection of cozy typing sound effects across the bundled soundpacks.
+* **139 soundpacks** — Mechanical keyboard, soft ASMR, musical, and playful typing effects.
 * **Soundpack browser** — Browse the available soundpacks from one panel.
 * **Search** — Filter soundpacks instantly by name.
 * **One-click playback** — Select a soundpack to start playing it immediately.
@@ -127,52 +127,43 @@ Use the search field to filter the available soundpacks by name.
 ### Play a Soundpack
 
 Click a soundpack to start playing it. Click the active pack again to turn it off.
-After choosing a pack, typing no longer edits the search field; click Search to
-resume filtering.
+Search is focused whenever the panel opens. After choosing a pack, typing no
+longer edits Search. Clicking the active pack again or pressing Turn Off returns
+focus to Search; you can also click Search manually to resume filtering.
 
 The currently selected soundpack is highlighted and marked with a check.
 
 ### Profile
 
-Open **Profile** to see your typing progression.
+Open **Profile** for your rank, progress toward the next tier, current and best
+streaks, personal records, and lifetime totals. **Within reach** highlights an
+unfinished milestone; expand the milestone grid to see all twelve achievements.
+Words and typing time are estimates, while key counts represent physical key-down
+events. The player footer remains available while browsing.
 
-The profile includes:
+### Activity
 
-* Current rank
-* Progress toward the next rank
-* Lifetime words
-* Lifetime typing time
-* Lifetime key presses
-* Active days
-* Longest streak
-* Personal records
-* Completed achievements
+Open **Activity** for two views:
 
-Your rank is based on lifetime words typed and becomes progressively harder as you move upward.
+* **Overview** — Working Week / Month / Year controls, period navigation, estimated
+  word and typing-time totals, active days, a hoverable trend chart, and personal
+  comparisons. Future days are excluded from averages. Comparisons use matching
+  elapsed portions of the two periods.
+* **Letter Lab** — A hoverable and selectable donut showing the five most-used
+  letter keys plus Other, a top-ten leaderboard, a log–log rank-frequency curve,
+  top-five share, and Shannon entropy. These are explicitly **lifetime A–Z physical
+  key counts**; the Overview date filter does not apply to them.
 
-### Stats
+The GitHub-style activity calendar shows a complete year with month labels and
+past-year navigation. Hover a day for its estimated words and typing time; click
+it to inspect that month in Overview. Color intensity is relative to the selected
+calendar year.
 
-Open **Stats** for detailed typing analytics.
+The Guide in Settings covers playback, sound controls, Activity/Profile, measurements and privacy, and troubleshooting. Measurement explanations are kept there rather than repeated on each dashboard.
 
-Stats include:
-
-* Day / Week / Month views
-* Words typed
-* Typing time
-* Typing vs idle time
-* Typing activity
-* Words heatmap
-* Consistency
-* Daily average
-* Best day
-* Longest streak
-* Lifetime totals
-* Most-used keys
-* Key frequency visualization
-* Keyboard usage heatmap
-* Backspace rate
-* Keystrokes per word
-* Words per typing hour
+Page entrances, chart changes, hover feedback, and progress meters use brief
+animations and respect Omarchy's reduced-animation setting. The interface adapts
+to the active theme and available panel size.
 
 ### Privacy
 
@@ -186,15 +177,28 @@ Analytics are stored locally on the device.
 
 Click **Random** to choose a random soundpack.
 
-When a search is active, random playback uses the currently filtered soundpacks.
+Use Settings → Random playback to choose all soundpacks or favorites.
 
 ### Turn Off
 
 Click **Turn Off** to stop the currently playing typing sounds.
 
+### Appearance
+
+Settings → Appearance switches live between Colorful (default) and Classic.
+Colorful uses solid theme accents for actions and categories, with restrained
+gradients for charts, progress, and higher achievement ranks;
+The Colorful heatmap uses a blue–cyan–green–yellow activity scale from the theme.
+Classic keeps the single-accent interface. The choice is saved across restarts.
+
 ### Volume
 
-Use the volume slider to adjust the current soundpack's volume from 1 to 10.
+Use the slim volume bar to set a level from 1 to 10. Click, drag, scroll, or use
+arrow keys while it is focused. In Colorful mode, a thin track blends three main theme colors smoothly; Classic uses
+a single theme accent.
+The gradient stays fixed as the volume reveals more of it; the unused track is
+muted. A small rectangular handle appears on hover or keyboard focus. All
+corners stay sharp, with no permanent labels or numbers.
 The displayed level maps to twice the original output gain: level 10 now uses
 gain 20, giving twice the previous maximum signal amplitude.
 

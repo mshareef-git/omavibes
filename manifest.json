@@ -2,17 +2,19 @@
   "schemaVersion": 1,
   "id": "io.github.mshareef-git.omavibes",
   "name": "OmaVibes",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "author": "Mohammed Shareef",
   "license": "MIT",
-  "description": "Cozy typing sound effects with over 40+ sounds, gamified typing stats with ranks, detailed analytics, random playback, and volume control for the Omarchy bar.",
-  "kinds": ["bar-widget"],
+  "description": "Typing sound effects and local stats. Choose from 139 soundpacks with mechanical keyboard clicks, soft ASMR, musical tones, and playful effects.",
+  "kinds": [
+    "bar-widget"
+  ],
   "entryPoints": {
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
     "displayName": "OmaVibes",
-    "description": "Cozy typing sound effects with over 40+ sounds, gamified typing stats with ranks, detailed analytics, random playback, and volume control for the Omarchy bar.",
+    "description": "Typing sound effects and local stats. Choose from 139 soundpacks with mechanical keyboard clicks, soft ASMR, musical tones, and playful effects.",
     "category": "Audio",
     "allowMultiple": false,
     "defaultSection": "right"

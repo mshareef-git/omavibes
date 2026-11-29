@@ -60,11 +60,11 @@ int main(int argc, char **argv) {
   Mode live=Mode::Classic;
   for (auto value : {"roundRobin", "dynamic", "natural", "classic"}) {
     assert(writeFileAtomically(statePath, std::string("{\"soundVariation\":\"")+value+"\"}"));
-    live=readVariationMode(statePath,live);assert(live==parse(value));
+    live=readPlaybackPreferences(statePath,{live,false}).mode;assert(live==parse(value));
   }
-  assert(writeFileAtomically(statePath,"{broken"));assert(readVariationMode(statePath,Mode::Natural)==Mode::Natural);
-  assert(writeFileAtomically(statePath,"{}"));assert(readVariationMode(statePath,Mode::Natural)==Mode::Classic);
-  assert(writeFileAtomically(statePath,"{\"soundVariation\":\"unknown\"}"));assert(readVariationMode(statePath,Mode::Natural)==Mode::Classic);
+  assert(writeFileAtomically(statePath,"{broken"));assert(readPlaybackPreferences(statePath,{Mode::Natural,false}).mode==Mode::Natural);
+  assert(writeFileAtomically(statePath,"{}"));assert(readPlaybackPreferences(statePath,{Mode::Natural,false}).mode==Mode::Classic);
+  assert(writeFileAtomically(statePath,"{\"soundVariation\":\"unknown\"}"));assert(readPlaybackPreferences(statePath,{Mode::Natural,false}).mode==Mode::Classic);
   // Persistence and live preference parsing preserve defaults and reject non-booleans.
   assert(writeFileAtomically(statePath,"{\"keyReleaseSound\":true,\"soundVariation\":\"natural\"}"));
   auto prefs=readPlaybackPreferences(statePath,{});assert(prefs.release && prefs.mode==Mode::Natural);

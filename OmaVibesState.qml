@@ -169,6 +169,13 @@ QtObject {
     property bool playbackRestored: false
     readonly property int defaultVolume: 3
 
+    property string appearance: "gradient"
+    function setAppearance(value) {
+        if (["gradient", "classic"].indexOf(value)<0 || appearance===value) return
+        appearance=value
+        save()
+    }
+
     property string soundVariation: "classic"
     property bool keyReleaseSound: false
     function setKeyReleaseSound(enabled) {
@@ -186,10 +193,6 @@ QtObject {
 
     function volumeFor(packName) {
         return packVolumes[packName] !== undefined ? packVolumes[packName] : defaultVolume
-    }
-
-    function shellQuote(value) {
-        return "'" + String(value).replace(/'/g, "'\\''") + "'"
     }
 
     function restorePlayback() {
@@ -393,6 +396,7 @@ QtObject {
             favoritePacks: favoritePacks,
             randomFromFavorites: randomFromFavorites,
             soundVariation: soundVariation,
+            appearance: appearance,
             keyReleaseSound: keyReleaseSound
         })
         writeProc.command = [
@@ -426,6 +430,7 @@ QtObject {
                     if (Array.isArray(data.favoritePacks)) state.favoritePacks = data.favoritePacks.filter(name => state.packs.some(p => p.name === name))
                     if (data.randomFromFavorites !== undefined) state.randomFromFavorites = data.randomFromFavorites
                     if (["classic", "roundRobin", "dynamic", "natural"].indexOf(data.soundVariation) >= 0) state.soundVariation = data.soundVariation
+                    if (["gradient", "classic"].indexOf(data.appearance)>=0) state.appearance=data.appearance
                     state.keyReleaseSound = data.keyReleaseSound === true
                     state.isPlaying = false
                     if (data.currentPack && !state.currentPack) state.stop()
@@ -456,26 +461,8 @@ QtObject {
     property string trackingMode: "onlyWhenSound"
     property bool trackingModePreferenceLoaded: false
 
-    // Number of character-like keys currently present in the unfinished word.
-    // This is only a counter; no typed characters are retained.
-    property int currentWordLength: 0
-    property double lastKeypressEpoch: 0
-    property double trackingLastEpoch: 0
-
     readonly property bool analyticsTrackingActive:
         trackingMode === "always" || (trackingMode === "onlyWhenSound" && isPlaying)
-
-    readonly property var dayShortNames: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-    readonly property var monthShortNames: [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    ]
-
-    function cloneObject(source) {
-        const result = {}
-        for (const key in source) result[key] = source[key]
-        return result
-    }
 
     function dateKeyFor(date) {
         const y = date.getFullYear()
@@ -498,59 +485,8 @@ QtObject {
         return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
     }
 
-    function nextDayStart(date) {
-        const next = dayStart(date)
-        next.setDate(next.getDate() + 1)
-        return next
-    }
-
-    function startOfWeek(date) {
-        const start = dayStart(date)
-        start.setDate(start.getDate() - start.getDay())
-        return start
-    }
-
-    function endOfWeek(date) {
-        const end = startOfWeek(date)
-        end.setDate(end.getDate() + 6)
-        return end
-    }
-
-    function daysInMonth(year, monthIndex) {
-        return new Date(year, monthIndex + 1, 0).getDate()
-    }
-
-    function addDays(date, amount) {
-        const result = new Date(date)
-        result.setDate(result.getDate() + amount)
-        return result
-    }
-
-    function addMonths(date, amount) {
-        const result = new Date(date)
-        result.setDate(1)
-        result.setMonth(result.getMonth() + amount)
-        return result
-    }
-
-    function addWeeks(date, amount) {
-        return addDays(date, amount * 7)
-    }
-
     function wordsOn(dayKey) {
         return Number(dailyWords[dayKey] || 0)
-    }
-
-    function typingSecondsOn(dayKey) {
-        return Number(dailyTypingSeconds[dayKey] || 0)
-    }
-
-    function trackedSecondsOn(dayKey) {
-        return Number(dailyTrackedSeconds[dayKey] || 0)
-    }
-
-    function idleSecondsOn(dayKey) {
-        return Math.max(0, trackedSecondsOn(dayKey) - typingSecondsOn(dayKey))
     }
 
     function todayWords() {
@@ -600,13 +536,6 @@ QtObject {
         let total = 0
         for (const key in dailyTypingSeconds)
             total += Number(dailyTypingSeconds[key] || 0)
-        return total
-    }
-
-    function lifetimeTrackedSeconds() {
-        let total = 0
-        for (const key in dailyTrackedSeconds)
-            total += Number(dailyTrackedSeconds[key] || 0)
         return total
     }
 
@@ -698,28 +627,6 @@ QtObject {
         return next ? Math.max(0, next.min - lifetimeWords()) : 0
     }
 
-    function profileAchievements() {
-        const words = lifetimeWords()
-        const best = lifetimeBestDay().words
-        const streak = lifetimeLongestStreak()
-        const keys = lifetimeKeyPresses()
-
-        return [
-            { name: "First 100", detail: "100 lifetime words", symbol: "✓", unlocked: words >= 100 },
-            { name: "First 1K", detail: "1,000 lifetime words", symbol: "✦", unlocked: words >= 1000 },
-            { name: "10K Club", detail: "10,000 lifetime words", symbol: "◆", unlocked: words >= 10000 },
-            { name: "100K Club", detail: "100,000 lifetime words", symbol: "◇", unlocked: words >= 100000 },
-            { name: "Million Words", detail: "1,000,000 lifetime words", symbol: "★", unlocked: words >= 1000000 },
-            { name: "Keysmith", detail: "100,000 key presses", symbol: "⚙", unlocked: keys >= 100000 },
-            { name: "Key Hoarder", detail: "1,000,000 key presses", symbol: "⬢", unlocked: keys >= 1000000 },
-            { name: "Big Day", detail: "5,000 words in one day", symbol: "▲", unlocked: best >= 5000 },
-            { name: "Monster Day", detail: "10,000 words in one day", symbol: "◆", unlocked: best >= 10000 },
-            { name: "Week Warrior", detail: "7 day typing streak", symbol: "↗", unlocked: streak >= 7 },
-            { name: "Month Warrior", detail: "30 day typing streak", symbol: "◈", unlocked: streak >= 30 },
-            { name: "Century Streak", detail: "100 day typing streak", symbol: "∞", unlocked: streak >= 100 }
-        ].filter(function(item) { return item.unlocked })
-    }
-
     // Lifetime key analytics. Only aggregate counts are used; no text or
     // key sequences are reconstructed here.
     // Every panel binding that shows a key figure calls these, so one data
@@ -758,54 +665,6 @@ QtObject {
 
     function mostUsedKeys(limit) {
         return keyStats().sorted.slice(0, Math.max(0, Number(limit) || 0))
-    }
-
-    function keyCategoryCounts() {
-        let letters = 0
-        let digits = 0
-        let special = 0
-
-        for (const key in keyCounts) {
-            const count = Number(keyCounts[key] || 0)
-            if (/^[A-Z]$/.test(key)) letters += count
-            else if (/^[0-9]$/.test(key)) digits += count
-            else special += count
-        }
-
-        return { letters: letters, digits: digits, special: special }
-    }
-
-    function backspaceRate() {
-        const total = lifetimeKeyPresses()
-        return total > 0 ? keyCount("BACKSPACE") / total * 100 : 0
-    }
-
-    function keyMixInsight() {
-        const total = lifetimeKeyPresses()
-        if (total <= 0) return { label: "No key data yet", percent: 0 }
-
-        const mix = keyCategoryCounts()
-        const entries = [
-            { label: "Letters", value: mix.letters },
-            { label: "Digits", value: mix.digits },
-            { label: "Special", value: mix.special }
-        ]
-
-        entries.sort(function(a, b) { return b.value - a.value })
-        return {
-            label: entries[0].label,
-            percent: entries[0].value / total * 100
-        }
-    }
-
-    function lifetimeAverageWordsPerActiveDay() {
-        const days = lifetimeActiveDays()
-        return days > 0 ? lifetimeWords() / days : 0
-    }
-
-    function wordsPerTypingHour() {
-        const seconds = lifetimeTypingSeconds()
-        return seconds > 0 ? lifetimeWords() / (seconds / 3600) : 0
     }
 
     // One playful remark for today only. The bucket changes automatically
@@ -1053,72 +912,6 @@ QtObject {
         return remark.replace(/\{words\}/g, words.toLocaleString())
     }
 
-    function yesterdayKey() {
-        return dateKeyFor(addDays(new Date(), -1))
-    }
-
-    function yesterdayWords() {
-        return wordsOn(yesterdayKey())
-    }
-
-    function wordsChangePercent() {
-        const current = todayWords()
-        const previous = yesterdayWords()
-        if (previous <= 0) return current > 0 ? 100 : 0
-        return ((current - previous) / previous) * 100
-    }
-
-    function monthPrefix(date) {
-        return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0")
-    }
-
-    function sumWords(startDate, endDateInclusive) {
-        let total = 0
-        let cursor = dayStart(startDate)
-        const end = dayStart(endDateInclusive)
-        while (cursor <= end) {
-            total += wordsOn(dateKeyFor(cursor))
-            cursor = addDays(cursor, 1)
-        }
-        return total
-    }
-
-    function sumTypingSeconds(startDate, endDateInclusive) {
-        let total = 0
-        let cursor = dayStart(startDate)
-        const end = dayStart(endDateInclusive)
-        while (cursor <= end) {
-            total += typingSecondsOn(dateKeyFor(cursor))
-            cursor = addDays(cursor, 1)
-        }
-        return total
-    }
-
-    function sumTrackedSeconds(startDate, endDateInclusive) {
-        let total = 0
-        let cursor = dayStart(startDate)
-        const end = dayStart(endDateInclusive)
-        while (cursor <= end) {
-            total += trackedSecondsOn(dateKeyFor(cursor))
-            cursor = addDays(cursor, 1)
-        }
-        return total
-    }
-
-    function formatDuration(totalSeconds) {
-        const seconds = Math.max(0, Math.round(Number(totalSeconds) || 0))
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor((seconds % 3600) / 60)
-        if (hours > 0) return hours + "h " + minutes + "m"
-        return minutes + "m"
-    }
-
-    function formatSignedPercent(value) {
-        const number = Number(value) || 0
-        const sign = number > 0 ? "+" : ""
-        return sign + number.toFixed(1) + "%"
-    }
-
     // The bundled wayvibes binary owns keyboard analytics and persistence.
     // QML only controls the process mode and reads aggregate data for charts.
 
@@ -1170,7 +963,6 @@ QtObject {
         onTriggered: state.loadAnalytics()
     }
 
-    property Process analyticsWriteProc: Process {}
     property Process analyticsModeWriteProc: Process {}
     property Process analyticsOnlyProc: Process {
         onExited: {
@@ -1232,449 +1024,6 @@ QtObject {
             }
         }
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Calendar / chart helpers
-    // ─────────────────────────────────────────────────────────────
-
-    function weekLabel(date) {
-        const d = new Date(date)
-        d.setHours(0, 0, 0, 0)
-        d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7))
-        const week1 = new Date(d.getFullYear(), 0, 4)
-        const week = 1 + Math.round(((d - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7)
-        return "W" + week
-    }
-
-    function periodTitle(mode, anchorDate) {
-        const date = new Date(anchorDate)
-        if (mode === "day") {
-            return monthShortNames[date.getMonth()] + " " + date.getDate() + ", " + date.getFullYear()
-        }
-        if (mode === "week") {
-            const start = startOfWeek(date)
-            const end = endOfWeek(date)
-            return monthShortNames[start.getMonth()] + " " + start.getDate() + " – " +
-                   monthShortNames[end.getMonth()] + " " + end.getDate() + " " + end.getFullYear()
-        }
-        return monthShortNames[date.getMonth()] + " " + date.getFullYear()
-    }
-
-    // Seven real calendar days containing the selected day.
-    function dayChart(anchorDate) {
-        const start = startOfWeek(anchorDate)
-        const result = []
-        for (let i = 0; i < 7; i++) {
-            const date = addDays(start, i)
-            result.push({
-                key: dateKeyFor(date),
-                label: dayShortNames[date.getDay()],
-                date: date.getDate(),
-                value: wordsOn(dateKeyFor(date)),
-                typingSeconds: typingSecondsOn(dateKeyFor(date)),
-                trackedSeconds: trackedSecondsOn(dateKeyFor(date)),
-                idleSeconds: idleSecondsOn(dateKeyFor(date)),
-                isToday: dateKeyFor(date) === todayKey()
-            })
-        }
-        return result
-    }
-
-    // Eight real calendar weeks ending at the week containing anchorDate.
-    function weekChart(anchorDate) {
-        const currentWeek = startOfWeek(anchorDate)
-        const result = []
-        for (let i = 7; i >= 0; i--) {
-            const start = addWeeks(currentWeek, -i)
-            const end = endOfWeek(start)
-            result.push({
-                key: dateKeyFor(start),
-                label: weekLabel(start),
-                value: sumWords(start, end),
-                typingSeconds: sumTypingSeconds(start, end),
-                trackedSeconds: sumTrackedSeconds(start, end),
-                idleSeconds: Math.max(0, sumTrackedSeconds(start, end) - sumTypingSeconds(start, end)),
-                isCurrent: dateKeyFor(start) === dateKeyFor(currentWeek)
-            })
-        }
-        return result
-    }
-
-    // Six real calendar months ending at the month containing anchorDate.
-    function monthChart(anchorDate) {
-        const currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1)
-        const result = []
-        for (let i = 5; i >= 0; i--) {
-            const month = addMonths(currentMonth, -i)
-            const start = new Date(month.getFullYear(), month.getMonth(), 1)
-            const end = new Date(month.getFullYear(), month.getMonth() + 1, 0)
-            const tracked = sumTrackedSeconds(start, end)
-            const typing = sumTypingSeconds(start, end)
-            result.push({
-                key: monthPrefix(month),
-                label: monthShortNames[month.getMonth()],
-                value: sumWords(start, end),
-                typingSeconds: typing,
-                trackedSeconds: tracked,
-                idleSeconds: Math.max(0, tracked - typing),
-                isCurrent: monthPrefix(month) === monthPrefix(currentMonth)
-            })
-        }
-        return result
-    }
-
-    function chartForMode(mode, anchorDate) {
-        if (mode === "week") return weekChart(anchorDate)
-        if (mode === "month") return monthChart(anchorDate)
-        return dayChart(anchorDate)
-    }
-
-    function periodTotals(mode, anchorDate) {
-        const date = new Date(anchorDate)
-        let start
-        let end
-
-        if (mode === "week") {
-            start = startOfWeek(date)
-            end = endOfWeek(date)
-        } else if (mode === "month") {
-            start = new Date(date.getFullYear(), date.getMonth(), 1)
-            end = new Date(date.getFullYear(), date.getMonth() + 1, 0)
-        } else {
-            start = dayStart(date)
-            end = start
-        }
-
-        const typing = sumTypingSeconds(start, end)
-        const tracked = sumTrackedSeconds(start, end)
-        return {
-            words: sumWords(start, end),
-            typingSeconds: typing,
-            trackedSeconds: tracked,
-            idleSeconds: Math.max(0, tracked - typing)
-        }
-    }
-
-    function typingIdlePercentages(mode, anchorDate) {
-        const totals = periodTotals(mode, anchorDate)
-        const total = totals.typingSeconds + totals.idleSeconds
-        if (total <= 0) return { typingPercent: 0, idlePercent: 0 }
-        return {
-            typingPercent: totals.typingSeconds / total * 100,
-            idlePercent: totals.idleSeconds / total * 100
-        }
-    }
-
-    function currentPeriodWords(mode, anchorDate) {
-        return periodTotals(mode, anchorDate).words
-    }
-
-    function shiftPeriod(anchorDate, mode, direction) {
-        const date = new Date(anchorDate)
-        if (mode === "week") return addWeeks(date, direction)
-        if (mode === "month") return addMonths(date, direction)
-        return addDays(date, direction)
-    }
-
-
-    // ─────────────────────────────────────────────────────────────
-    // ANALYTICS UI HELPERS
-    // These functions only transform the aggregate maps already
-    // loaded from analyticsStateFile. They never write analytics data.
-    // ─────────────────────────────────────────────────────────────
-
-    property var analyticsAnchor: new Date()
-
-    function formatDurationPrecise(totalSeconds) {
-        const seconds = Math.max(0, Math.round(Number(totalSeconds) || 0))
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor((seconds % 3600) / 60)
-        const secs = seconds % 60
-
-        if (hours > 0)
-            return hours + "h " + minutes + "m"
-        if (minutes > 0)
-            return minutes + "m " + secs + "s"
-        return secs + "s"
-    }
-
-    function resetAnalyticsPeriod() {
-        analyticsAnchor = new Date()
-    }
-
-    function moveAnalyticsPeriod(direction, mode) {
-        analyticsAnchor = shiftPeriod(analyticsAnchor, mode, Number(direction) || 0)
-    }
-
-    function analyticsPeriodLabel(mode) {
-        const anchor = new Date(analyticsAnchor)
-
-        if (mode === "week") {
-            const start = startOfWeek(anchor)
-            const end = endOfWeek(anchor)
-            return monthShortNames[start.getMonth()] + " " +
-                   start.getDate() + " – " +
-                   monthShortNames[end.getMonth()] + " " +
-                   end.getDate() + ", " +
-                   end.getFullYear()
-        }
-
-        if (mode === "month") {
-            return monthShortNames[anchor.getMonth()] + " " +
-                   anchor.getFullYear()
-        }
-
-        const start = startOfWeek(anchor)
-        const end = endOfWeek(anchor)
-        return monthShortNames[start.getMonth()] + " " +
-               start.getDate() + " – " +
-               monthShortNames[end.getMonth()] + " " +
-               end.getDate() + ", " +
-               end.getFullYear() + " • W" + weekNumber(start)
-    }
-
-    function weekNumber(date) {
-        const d = new Date(date)
-        d.setHours(0, 0, 0, 0)
-        d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7))
-        const week1 = new Date(d.getFullYear(), 0, 4)
-        return 1 + Math.round(
-            ((d - week1) / 86400000 -
-             3 + ((week1.getDay() + 6) % 7)) / 7
-        )
-    }
-
-    function seriesWindow(mode) {
-        const anchor = new Date(analyticsAnchor)
-        const result = []
-
-        if (mode === "month") {
-            // Twelve calendar months ending at the selected month.
-            const selectedMonth = new Date(anchor.getFullYear(), anchor.getMonth(), 1)
-            for (let i = 11; i >= 0; --i) {
-                const d = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth() - i, 1)
-                result.push({
-                    key: dateKeyFor(d),
-                    label: monthShortNames[d.getMonth()],
-                    value: sumWords(
-                        new Date(d.getFullYear(), d.getMonth(), 1),
-                        new Date(d.getFullYear(), d.getMonth() + 1, 0)
-                    ),
-                    typingSeconds: sumTypingSeconds(
-                        new Date(d.getFullYear(), d.getMonth(), 1),
-                        new Date(d.getFullYear(), d.getMonth() + 1, 0)
-                    ),
-                    trackedSeconds: sumTrackedSeconds(
-                        new Date(d.getFullYear(), d.getMonth(), 1),
-                        new Date(d.getFullYear(), d.getMonth() + 1, 0)
-                    ),
-                    isToday: d.getFullYear() === new Date().getFullYear() &&
-                             d.getMonth() === new Date().getMonth()
-                })
-            }
-            return result
-        }
-
-        if (mode === "week") {
-            // Eight weekly points, ending at the selected week.
-            const selectedWeek = startOfWeek(anchor)
-            for (let i = 7; i >= 0; --i) {
-                const start = addDays(selectedWeek, -i * 7)
-                const end = addDays(start, 6)
-                result.push({
-                    key: dateKeyFor(start),
-                    label: monthShortNames[start.getMonth()] + " " + start.getDate(),
-                    value: sumWords(start, end),
-                    typingSeconds: sumTypingSeconds(start, end),
-                    trackedSeconds: sumTrackedSeconds(start, end),
-                    isToday: dateKeyFor(startOfWeek(new Date())) === dateKeyFor(start)
-                })
-            }
-            return result
-        }
-
-        // Day view: the selected calendar week, one point per real day.
-        const start = startOfWeek(anchor)
-        for (let i = 0; i < 7; ++i) {
-            const d = addDays(start, i)
-            const key = dateKeyFor(d)
-            result.push({
-                key: key,
-                label: dayShortNames[d.getDay()],
-                value: wordsOn(key),
-                typingSeconds: typingSecondsOn(key),
-                trackedSeconds: trackedSecondsOn(key),
-                isToday: key === todayKey()
-            })
-        }
-        return result
-    }
-
-    function analyticsWordsSeries(mode) {
-        return seriesWindow(mode).map(function(item) {
-            return {
-                key: item.key,
-                label: item.label,
-                value: item.value,
-                isToday: item.isToday
-            }
-        })
-    }
-
-    function analyticsTypingSeries(mode) {
-        return seriesWindow(mode).map(function(item) {
-            return {
-                key: item.key,
-                label: item.label,
-                value: item.typingSeconds,
-                isToday: item.isToday
-            }
-        })
-    }
-
-    function analyticsActivitySeries(mode) {
-        return seriesWindow(mode).map(function(item) {
-            return {
-                key: item.key,
-                label: item.label,
-                typingSeconds: item.typingSeconds,
-                idleSeconds: Math.max(0, item.trackedSeconds - item.typingSeconds)
-            }
-        })
-    }
-
-    function analyticsPeriodStats(mode) {
-        let start
-        let end
-        const anchor = new Date(analyticsAnchor)
-
-        if (mode === "month") {
-            start = new Date(anchor.getFullYear(), anchor.getMonth(), 1)
-            end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0)
-        } else if (mode === "week") {
-            start = startOfWeek(anchor)
-            end = endOfWeek(anchor)
-        } else {
-            start = startOfWeek(anchor)
-            end = endOfWeek(anchor)
-        }
-
-        const typingSeconds = sumTypingSeconds(start, end)
-        const trackedSeconds = sumTrackedSeconds(start, end)
-        const idleSeconds = Math.max(0, trackedSeconds - typingSeconds)
-        const total = typingSeconds + idleSeconds
-
-        return {
-            words: sumWords(start, end),
-            typingSeconds: typingSeconds,
-            idleSeconds: idleSeconds,
-            trackedSeconds: trackedSeconds,
-            typingPercent: total > 0 ? typingSeconds / total * 100 : 0,
-            idlePercent: total > 0 ? idleSeconds / total * 100 : 0
-        }
-    }
-
-    function analyticsHeatmapMonth(anchorDate) {
-        const anchor = new Date(anchorDate || analyticsAnchor)
-        const year = anchor.getFullYear()
-        const month = anchor.getMonth()
-        const first = new Date(year, month, 1)
-        const last = new Date(year, month + 1, 0)
-
-        // Monday-first calendar, matching the analytics UI row labels.
-        const mondayOffset = (first.getDay() + 6) % 7
-        const gridStart = addDays(first, -mondayOffset)
-
-        const weeks = []
-        let maxWords = 0
-
-        for (let w = 0; w < 6; ++w) {
-            const week = []
-            for (let row = 0; row < 7; ++row) {
-                const d = addDays(gridStart, w * 7 + row)
-                const key = dateKeyFor(d)
-                const inMonth = d.getMonth() === month && d.getFullYear() === year
-                const words = inMonth ? wordsOn(key) : 0
-
-                if (inMonth)
-                    maxWords = Math.max(maxWords, words)
-
-                week.push({
-                    key: key,
-                    words: words,
-                    inMonth: inMonth,
-                    isToday: key === todayKey()
-                })
-            }
-            weeks.push(week)
-
-            if (addDays(gridStart, (w + 1) * 7).getTime() > last.getTime() &&
-                w >= 4)
-                break
-        }
-
-        return {
-            monthLabel: monthShortNames[month] + " " + year,
-            weeks: weeks,
-            maxWords: maxWords
-        }
-    }
-
-    function analyticsConsistencyStats(mode) {
-        const anchor = new Date(analyticsAnchor)
-        let start
-        let end
-
-        if (mode === "month") {
-            start = new Date(anchor.getFullYear(), anchor.getMonth(), 1)
-            end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0)
-        } else if (mode === "week") {
-            // Four real calendar weeks ending at selected week.
-            end = endOfWeek(anchor)
-            start = addDays(startOfWeek(anchor), -21)
-        } else {
-            start = startOfWeek(anchor)
-            end = endOfWeek(anchor)
-        }
-
-        let activeDays = 0
-        let longestStreak = 0
-        let currentStreak = 0
-        let totalWords = 0
-        let totalDays = 0
-        let bestWords = 0
-        let bestDate = ""
-
-        for (let d = dayStart(start); d <= end; d = addDays(d, 1)) {
-            const key = dateKeyFor(d)
-            const words = wordsOn(key)
-            totalWords += words
-            totalDays += 1
-
-            if (words > 0) {
-                ++activeDays
-                ++currentStreak
-                longestStreak = Math.max(longestStreak, currentStreak)
-
-                if (words > bestWords) {
-                    bestWords = words
-                    bestDate = key
-                }
-            } else {
-                currentStreak = 0
-            }
-        }
-
-        return {
-            activeDays: activeDays,
-            totalDays: totalDays,
-            longestStreak: longestStreak,
-            dailyAverage: totalDays > 0 ? totalWords / totalDays : 0,
-            bestWords: bestWords,
-            bestDate: bestDate
-        }
-    }
-
 
     Component.onCompleted: {
         load()

@@ -1,25 +1,22 @@
-# OmaVibes 2.0
+# OmaVibes 
 
-Typing sound effects and local stats for the Omarchy bar. Choose from **139
-soundpacks**, save your favorites, and follow your typing activity without
-recording the text you type.
-
-<img width="1672" height="941" alt="preview" src="https://github.com/user-attachments/assets/111b2184-2798-4d72-9fbb-856a07cc3771" />
+>**Typing sound effects and analytics** for the Omarchy bar. Choose from **139 soundpacks**, ranging from cozy mechanical keyboard clicks and soft ASMR to musical tones and playful effects. **Save your favorites** and **track your typing habits** without recording what you type.
+---
 
 
-https://github.com/user-attachments/assets/1af267b1-29c0-4423-8530-0c5b8d533819
+<img width="1672" height="941" alt="preview" src="https://github.com/user-attachments/assets/4311bfae-62b1-4724-8c88-8a917f41260d" />
 
-
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/83c98e4f-1c3f-4a95-ab12-eb784362f163" />
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/d51305f9-45ac-4624-a16e-c33c190d1334" />
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3b836e01-9d52-4ed9-8071-9ede513d5c49" />
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/936556ba-b6a0-4aa0-b010-20ef3193cce9" />
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f3522a35-2158-40ef-a1a7-570f9ba1a2cd" />
+https://github.com/user-attachments/assets/3a2040bd-58ee-43e9-b1c4-f5e99854bda5
 
 `Note: Enable sound in the above preview video`
 
+---
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/b3c62db9-a951-4ac1-aefc-c272800023ec" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ba3fa96b-1f46-4b85-a8a1-069138f21efc" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/02e9b9d5-405f-4127-91fe-6eff1833e831" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/d4c78dc5-85e6-49a4-aace-8c537ea97bfe" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/cf08e24e-5341-406a-9f66-66467803e937" />
 
-Enable sound when watching the preview video.
 
 ## About
 

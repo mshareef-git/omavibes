@@ -16,7 +16,7 @@ panel=(root/'Panel.qml').read_text()
 activation='\n'.join(re.search(r'    function '+name+r'\([^)]*\) \{.*?^    \}',panel,re.S|re.M).group(0) for name in ['activatePack','syncPlaybackFocus','showView','stopPlayback','open','updateCompactHeight'])
 qml='''import QtQuick
 import QtTest
-import "TestStyle.js" as Style
+import "TestCommons" as Commons
 TestCase {
  id: root
  name: "PlaybackUI"
@@ -140,6 +140,8 @@ TestCase {
 for key,value in [('ACTIVATION',activation),('METHODS',methods),('READY',ready),('EXITED',exited)]:qml=qml.replace('__'+key+'__',value)
 with tempfile.TemporaryDirectory(prefix='omavibes-ui-') as directory:
  p=Path(directory)/'tst_playback.qml';p.write_text(qml)
- (Path(directory)/'TestStyle.js').write_text('function space(value) { return value }')
+ tc=Path(directory)/'TestCommons';tc.mkdir()
+ (tc/'qmldir').write_text('singleton Style 1.0 Style.qml\n')
+ (tc/'Style.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject { function space(value) { return value } }\n')
  env=dict(os.environ,QT_QPA_PLATFORM='offscreen',QT_QUICK_CONTROLS_STYLE='Basic',QT_QPA_PLATFORMTHEME='')
  subprocess.run(['/usr/lib/qt6/bin/qmltestrunner','-input',str(p),'-o','-,txt'],env=env,check=True)

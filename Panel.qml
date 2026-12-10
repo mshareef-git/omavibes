@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
-import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "GuideData.js" as Guide
 import "VolumePalette.js" as Palette
@@ -22,7 +22,7 @@ Panel {
     property string settingsPage: "menu"
     property string guideTopic: ""
     readonly property bool gradientAppearance: omaState.appearance === "gradient"
-    readonly property var appearanceColors: Palette.accents(volumePaletteText,[Color.accent,Color.urgent,Color.foreground,Color.muted])
+    readonly property var appearanceColors: Palette.accents(volumePaletteText,[Commons.Color.accent,Commons.Color.urgent,Commons.Color.foreground,Commons.Color.muted])
     component AccentIcon: Text {
         textFormat: Text.PlainText
     }
@@ -31,7 +31,7 @@ Panel {
     }
     property string volumePaletteText: ""
     property FileView volumePaletteFile: FileView {
-        path: (Color.currentThemePath || Quickshell.env("HOME") + "/.local/state/omarchy/current/theme") + "/colors.toml"
+        path: (Commons.Color.currentThemePath || Quickshell.env("HOME") + "/.local/state/omarchy/current/theme") + "/colors.toml"
         watchChanges: true
         printErrors: false
         onLoaded: root.volumePaletteText = text()
@@ -43,7 +43,7 @@ Panel {
         onTriggered: root.volumePaletteFile.reload()
     }
     Connections {
-        target: Color
+        target: Commons.Color
         ignoreUnknownSignals: true
         function onAccentChanged() { root.paletteReloadTimer.restart() }
         function onForegroundChanged() { root.paletteReloadTimer.restart() }
@@ -52,17 +52,17 @@ Panel {
         function onMutedChanged() { root.paletteReloadTimer.restart() }
         function onThemeShellValuesChanged() { root.paletteReloadTimer.restart() }
     }
-    property real compactHeight: Style.space(510)
+    property real compactHeight: Commons.Style.space(510)
 
     function updateCompactHeight() {
         if (root.activeView === "sounds")
-            root.compactHeight = Math.ceil(content.implicitHeight + Style.space(4));
+            root.compactHeight = Math.ceil(content.implicitHeight + Commons.Style.space(4));
     }
 
     component SettingsRow: Rectangle {
         id: settingRow
-        scale: Style.duration(140) > 0 && hit.containsMouse ? 1.012 : 1
-        Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+        scale: Commons.Style.duration(140) > 0 && hit.containsMouse ? 1.012 : 1
+        Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
         property string title: ""
         property string detail: ""
         property bool chosen: false
@@ -71,9 +71,9 @@ Panel {
         width: parent.width
         height: 60
         radius: 0
-        color: chosen ? Style.selectedFillFor(Color.popups.text, Color.accent) : hit.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+        color: chosen ? Commons.Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent) : hit.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
         border.width: 1
-        border.color: chosen ? Color.accent : Color.popups.border
+        border.color: chosen ? Commons.Color.accent : Commons.Color.popups.border
         Column {
             anchors.left: parent.left
             anchors.right: marker.left
@@ -85,7 +85,7 @@ Panel {
                 width: parent.width
                 text: settingRow.title
                 textFormat: Text.PlainText
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 font.family: root.uiFont
                 font.pixelSize: 14
                 font.bold: true
@@ -94,7 +94,7 @@ Panel {
                 width: parent.width
                 text: settingRow.detail
                 textFormat: Text.PlainText
-                color: Color.muted
+                color: Commons.Color.muted
                 font.family: root.uiFont
                 font.pixelSize: 12
                 elide: Text.ElideRight
@@ -106,7 +106,7 @@ Panel {
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             text: choice ? (chosen ? "\uf192" : "\uf10c") : "\uf105"
-            color: chosen ? Color.accent : Color.muted
+            color: chosen ? Commons.Color.accent : Commons.Color.muted
             font.family: root.uiFont
             font.pixelSize: 16
         }
@@ -129,9 +129,9 @@ Panel {
     property int highlightedIndex: -1
     property string activeView: "sounds" // "sounds" | "profile" | "stats"
 
-    readonly property string uiFont: root.bar ? root.bar.fontFamily : Style.font.family
+    readonly property string uiFont: root.bar ? root.bar.fontFamily : Commons.Style.font.family
 
-    readonly property color vizPrimary: Color.accent
+    readonly property color vizPrimary: Commons.Color.accent
 
     readonly property var filteredPacks: omaState && omaState.packs ? omaState.packs.filter(p => p.name.toLowerCase().includes(searchText.toLowerCase()) && (!favoritesOnly || omaState.favoritePacks.indexOf(p.name) >= 0)) : []
 
@@ -262,11 +262,11 @@ Panel {
             implicitWidth: 11
             implicitHeight: 48
             radius: 0
-            color: scroll.pressed || scroll.hovered ? Color.accent : Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.72)
+            color: scroll.pressed || scroll.hovered ? Commons.Color.accent : Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.72)
         }
         background: Rectangle {
             radius: 0
-            color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.1)
+            color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.1)
         }
     }
 
@@ -278,7 +278,7 @@ Panel {
         bar: root.bar
         open: root.opened
         focusTarget: keyCatcher
-        contentWidth: panel.fittedContentWidth(Style.space(462))
+        contentWidth: panel.fittedContentWidth(Commons.Style.space(462))
         contentHeight: panel.fittedContentHeight(root.compactHeight)
 
         PanelKeyCatcher {
@@ -304,9 +304,9 @@ Panel {
                 anchors.right: parent.right
                 anchors.top: parent.top
 
-                anchors.margins: Style.space(2)
+                anchors.margins: Commons.Style.space(2)
 
-                spacing: Style.space(10)
+                spacing: Commons.Style.space(10)
 
                 // ─────────────────────────
                 // HEADER
@@ -318,7 +318,7 @@ Panel {
                     Text {
                         width: parent.width
                         text: "⌨ OmaVibes"
-                        color: Color.popups.text
+                        color: Commons.Color.popups.text
                         font.family: root.uiFont
                         font.pixelSize: 22
                         font.bold: true
@@ -357,11 +357,11 @@ Panel {
                             width: 32
                             height: 32
                             radius: 0
-                            color: backHit.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+                            color: backHit.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
                             AccentIcon {
                                 anchors.centerIn: parent
                                 text: "\uf104"
-                                color: Color.popups.text
+                                color: Commons.Color.popups.text
                                 font.family: root.uiFont
                                 font.pixelSize: 20
                             }
@@ -383,7 +383,7 @@ Panel {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.settingsPage === "menu" ? "Settings" : root.settingsPage === "keyboard" ? "Keyboard input" : root.settingsPage === "random" ? "Random playback" : root.settingsPage === "tracking" ? "Tracking" : root.settingsPage === "appearance" ? "Appearance" : root.settingsPage === "variation" ? "Sound Variation" : root.settingsPage === "release" ? "Key Release Sound" : "Guide"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: root.uiFont
                             font.pixelSize: 16
                             font.bold: true
@@ -405,10 +405,10 @@ Panel {
                             id: settingsContent
                             x: 4
                             width: settingsScroll.width - 18
-                            spacing: Style.space(10)
+                            spacing: Commons.Style.space(10)
                             Column {
                                 width: parent.width
-                                spacing: Style.space(8)
+                                spacing: Commons.Style.space(8)
                                 visible: root.settingsPage === "menu"
                                 SettingsRow {
                                     title: "Appearance"
@@ -457,15 +457,15 @@ Panel {
                             Column {
                                 width: parent.width
                                 visible: root.settingsPage !== "menu"
-                                spacing: Style.space(10)
+                                spacing: Commons.Style.space(10)
                                 Column {
                                     width: parent.width
-                                    spacing: Style.space(10)
+                                    spacing: Commons.Style.space(10)
                                     visible: root.settingsPage === "keyboard"
                                     Text {
                                         width: parent.width
                                         text: "Keyboard input"
-                                        color: Color.popups.text
+                                        color: Commons.Color.popups.text
                                         font.family: root.uiFont
                                         font.pixelSize: 17
                                         font.bold: true
@@ -474,7 +474,7 @@ Panel {
                                     Text {
                                         width: parent.width
                                         text: "Choose the keyboard OmaVibes listens to. Your choice is saved and survives reconnects."
-                                        color: Color.muted
+                                        color: Commons.Color.muted
                                         font.family: root.uiFont
                                         font.pixelSize: 13
                                         wrapMode: Text.WordWrap
@@ -482,21 +482,21 @@ Panel {
 
                                     Column {
                                         width: parent.width
-                                        spacing: Style.space(6)
+                                        spacing: Commons.Style.space(6)
 
                                         Repeater {
                                             model: omaState.keyboardDevices
 
                                             delegate: Rectangle {
-                                                scale: Style.duration(140) > 0 && keyboardMouse.containsMouse ? 1.012 : 1
-                                                Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                                                scale: Commons.Style.duration(140) > 0 && keyboardMouse.containsMouse ? 1.012 : 1
+                                                Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                                                 width: parent.width
                                                 height: 58
                                                 radius: 0
                                                 property bool selected: modelData.path === omaState.inputDevicePath
-                                                color: selected ? Style.selectedFillFor(Color.popups.text, Color.accent) : keyboardMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                                                color: selected ? Commons.Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent) : keyboardMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
                                                 border.width: 1
-                                                border.color: selected ? Color.accent : Color.popups.border
+                                                border.color: selected ? Commons.Color.accent : Commons.Color.popups.border
 
                                                 Column {
                                                     anchors.left: parent.left
@@ -510,7 +510,7 @@ Panel {
                                                         width: parent.width
                                                         text: modelData.name
                                                         textFormat: Text.PlainText
-                                                        color: Color.popups.text
+                                                        color: Commons.Color.popups.text
                                                         font.family: root.uiFont
                                                         font.pixelSize: 14
                                                         font.bold: true
@@ -520,7 +520,7 @@ Panel {
                                                         width: parent.width
                                                         text: modelData.path
                                                         textFormat: Text.PlainText
-                                                        color: Color.muted
+                                                        color: Commons.Color.muted
                                                         font.family: root.uiFont
                                                         font.pixelSize: 10
                                                         elide: Text.ElideMiddle
@@ -534,7 +534,7 @@ Panel {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     visible: parent.selected
                                                     text: "✓"
-                                                    color: Color.accent
+                                                    color: Commons.Color.accent
                                                     font.family: root.uiFont
                                                     font.pixelSize: 18
                                                     font.bold: true
@@ -555,9 +555,9 @@ Panel {
                                         visible: omaState.keyboardDevices.length === 0
                                         implicitHeight: noKbCol.implicitHeight + 24
                                         radius: 0
-                                        color: Color.popups.background
+                                        color: Commons.Color.popups.background
                                         border.width: 1
-                                        border.color: Color.urgent
+                                        border.color: Commons.Color.urgent
 
                                         Column {
                                             id: noKbCol
@@ -571,7 +571,7 @@ Panel {
                                                 width: parent.width
                                                 text: "No keyboard devices found"
                                                 textFormat: Text.PlainText
-                                                color: Color.urgent
+                                                color: Commons.Color.urgent
                                                 font.family: root.uiFont
                                                 font.pixelSize: 13
                                                 font.bold: true
@@ -582,7 +582,7 @@ Panel {
                                                 width: parent.width
                                                 text: "1. Make sure your keyboard is connected.\n2. On a fresh setup, grant permission to read /dev/input by running this command in your terminal:"
                                                 textFormat: Text.PlainText
-                                                color: Color.muted
+                                                color: Commons.Color.muted
                                                 font.family: root.uiFont
                                                 font.pixelSize: 12
                                                 lineHeight: 1.25
@@ -594,9 +594,9 @@ Panel {
                                                 width: parent.width
                                                 height: 36
                                                 radius: 0
-                                                color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.05)
+                                                color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.05)
                                                 border.width: 1
-                                                border.color: Color.popups.border
+                                                border.color: Commons.Color.popups.border
                                                 property bool copied: false
 
                                                 Timer {
@@ -617,9 +617,9 @@ Panel {
                                                     textFormat: TextEdit.PlainText
                                                     readOnly: true
                                                     selectByMouse: true
-                                                    color: Color.accent
-                                                    selectionColor: Color.accent
-                                                    selectedTextColor: Color.popups.background
+                                                    color: Commons.Color.accent
+                                                    selectionColor: Commons.Color.accent
+                                                    selectedTextColor: Commons.Color.popups.background
                                                     font.family: root.uiFont
                                                     font.pixelSize: 12
                                                 }
@@ -632,16 +632,16 @@ Panel {
                                                     width: copyCmdLabel.implicitWidth + 16
                                                     height: 26
                                                     radius: 0
-                                                    color: copyCmdMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                                                    color: copyCmdMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
                                                     border.width: 1
-                                                    border.color: cmdBox.copied ? Color.accent : Color.popups.border
+                                                    border.color: cmdBox.copied ? Commons.Color.accent : Commons.Color.popups.border
 
                                                     Text {
                                                         id: copyCmdLabel
                                                         anchors.centerIn: parent
                                                         text: cmdBox.copied ? "Copied" : "Copy"
                                                         textFormat: Text.PlainText
-                                                        color: cmdBox.copied ? Color.accent : Color.popups.text
+                                                        color: cmdBox.copied ? Commons.Color.accent : Commons.Color.popups.text
                                                         font.family: root.uiFont
                                                         font.pixelSize: 11
                                                         font.bold: true
@@ -667,7 +667,7 @@ Panel {
                                                 width: parent.width
                                                 text: "3. Restart your computer (or log out and back in). Restarting only the shell will not apply this permission.\n4. Reopen Settings → Keyboard input and pick your keyboard. Check Settings → Guide if you still need help."
                                                 textFormat: Text.PlainText
-                                                color: Color.muted
+                                                color: Commons.Color.muted
                                                 font.family: root.uiFont
                                                 font.pixelSize: 12
                                                 lineHeight: 1.25
@@ -694,7 +694,7 @@ Panel {
                                 }
                                 Column {
                                     width: parent.width
-                                    spacing: Style.space(8)
+                                    spacing: Commons.Style.space(8)
                                     visible: root.settingsPage === "random"
                                     SettingsRow {
                                         title: "All soundpacks"
@@ -720,7 +720,7 @@ Panel {
                                         width: parent.width
                                         visible: omaState.randomFromFavorites && omaState.favoritePacks.length === 0
                                         text: "Heart a soundpack to use Random Favorites."
-                                        color: Color.muted
+                                        color: Commons.Color.muted
                                         font.family: root.uiFont
                                         font.pixelSize: 13
                                         wrapMode: Text.WordWrap
@@ -728,7 +728,7 @@ Panel {
                                 }
                                 Column {
                                     width: parent.width
-                                    spacing: Style.space(8)
+                                    spacing: Commons.Style.space(8)
                                     visible: root.settingsPage === "appearance"
                                     SettingsRow {
                                         title: "Colorful (Default)"
@@ -747,7 +747,7 @@ Panel {
                                 }
                                 Column {
                                     width: parent.width
-                                    spacing: Style.space(8)
+                                    spacing: Commons.Style.space(8)
                                     visible: root.settingsPage === "variation"
                                     SettingsRow {
                                         title: "Classic (Default)"
@@ -781,7 +781,7 @@ Panel {
                                         width: parent.width
                                         text: "Applies live. Pitch varies by ±7% and volume by ±8%. Special keys keep their original sounds. Packs with one compatible sample keep using it."
                                         textFormat: Text.PlainText
-                                        color: Color.muted
+                                        color: Commons.Color.muted
                                         font.family: root.uiFont
                                         font.pixelSize: 13
                                         wrapMode: Text.WordWrap
@@ -789,7 +789,7 @@ Panel {
                                 }
                                 Column {
                                     width: parent.width
-                                    spacing: Style.space(8)
+                                    spacing: Commons.Style.space(8)
                                     visible: root.settingsPage === "release"
                                     SettingsRow {
                                         title: "Off (Default)"
@@ -809,7 +809,7 @@ Panel {
                                         width: parent.width
                                         text: "Only confidently detected two-click recordings are split; uncertain recordings keep the complete press. Releases use 70% volume, with a smooth tail. Long notes use a short simulated release. Includes Space, Enter, Backspace, and modifiers. Works with all variation modes and applies live."
                                         textFormat: Text.PlainText
-                                        color: Color.muted
+                                        color: Commons.Color.muted
                                         font.family: root.uiFont
                                         font.pixelSize: 13
                                         wrapMode: Text.WordWrap
@@ -817,7 +817,7 @@ Panel {
                                 }
                                 Column {
                                     width: parent.width
-                                    spacing: Style.space(8)
+                                    spacing: Commons.Style.space(8)
                                     visible: root.settingsPage === "tracking"
                                     SettingsRow {
                                         title: "While sounds are on"
@@ -836,7 +836,7 @@ Panel {
                                     Text {
                                         width: parent.width
                                         text: "Analytics stay on this device. Typed content is never stored."
-                                        color: Color.muted
+                                        color: Commons.Color.muted
                                         font.family: root.uiFont
                                         font.pixelSize: 13
                                         wrapMode: Text.WordWrap
@@ -844,7 +844,7 @@ Panel {
                                 }
                                 Column {
                                     width: parent.width
-                                    spacing: Style.space(8)
+                                    spacing: Commons.Style.space(8)
                                     visible: root.settingsPage === "guide" && root.guideTopic === ""
                                     Repeater {
                                         model: Guide.topics
@@ -864,7 +864,7 @@ Panel {
                                         width: parent.width
                                         text: Guide.topic(root.guideTopic).title
                                         textFormat: Text.PlainText
-                                        color: Color.popups.text
+                                        color: Commons.Color.popups.text
                                         font.family: root.uiFont
                                         font.pixelSize: 20
                                         font.bold: true
@@ -880,7 +880,7 @@ Panel {
                                                 width: parent.width
                                                 text: modelData.heading
                                                 textFormat: Text.PlainText
-                                                color: Color.popups.text
+                                                color: Commons.Color.popups.text
                                                 font.family: root.uiFont
                                                 font.pixelSize: 14
                                                 font.bold: true
@@ -890,7 +890,7 @@ Panel {
                                                 width: parent.width
                                                 text: modelData.body
                                                 textFormat: Text.PlainText
-                                                color: Color.muted
+                                                color: Commons.Color.muted
                                                 font.family: root.uiFont
                                                 font.pixelSize: 13
                                                 lineHeight: 1.25
@@ -902,9 +902,9 @@ Panel {
                                                 height: 36
                                                 visible: !!modelData.command
                                                 radius: 0
-                                                color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.05)
+                                                color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.05)
                                                 border.width: 1
-                                                border.color: Color.popups.border
+                                                border.color: Commons.Color.popups.border
                                                 property bool copied: false
 
                                                 Timer {
@@ -925,9 +925,9 @@ Panel {
                                                     textFormat: TextEdit.PlainText
                                                     readOnly: true
                                                     selectByMouse: true
-                                                    color: Color.accent
-                                                    selectionColor: Color.accent
-                                                    selectedTextColor: Color.popups.background
+                                                    color: Commons.Color.accent
+                                                    selectionColor: Commons.Color.accent
+                                                    selectedTextColor: Commons.Color.popups.background
                                                     font.family: root.uiFont
                                                     font.pixelSize: 12
                                                 }
@@ -940,16 +940,16 @@ Panel {
                                                     width: guideCopyLabel.implicitWidth + 16
                                                     height: 26
                                                     radius: 0
-                                                    color: guideCopyMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                                                    color: guideCopyMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
                                                     border.width: 1
-                                                    border.color: guideCmdBox.copied ? Color.accent : Color.popups.border
+                                                    border.color: guideCmdBox.copied ? Commons.Color.accent : Commons.Color.popups.border
 
                                                     Text {
                                                         id: guideCopyLabel
                                                         anchors.centerIn: parent
                                                         text: guideCmdBox.copied ? "Copied" : "Copy"
                                                         textFormat: Text.PlainText
-                                                        color: guideCmdBox.copied ? Color.accent : Color.popups.text
+                                                        color: guideCmdBox.copied ? Commons.Color.accent : Commons.Color.popups.text
                                                         font.family: root.uiFont
                                                         font.pixelSize: 11
                                                         font.bold: true
@@ -983,7 +983,7 @@ Panel {
                     visible: root.activeView === "sounds" && (omaState.playbackError !== "" || omaState.playbackWarning !== "")
                     text: omaState.playbackError || omaState.playbackWarning
                     textFormat: Text.PlainText
-                    color: omaState.playbackError ? Color.urgent : Color.muted
+                    color: omaState.playbackError ? Commons.Color.urgent : Commons.Color.muted
                     font.family: root.uiFont
                     font.pixelSize: 12
                     wrapMode: Text.WordWrap
@@ -996,21 +996,21 @@ Panel {
                 TextField {
                     id: searchField
                     HoverHandler { id: searchHover }
-                    scale: Style.duration(140) > 0 && searchHover.hovered ? 1.006 : 1
-                    Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                    scale: Commons.Style.duration(140) > 0 && searchHover.hovered ? 1.006 : 1
+                    Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
 
                     width: parent.width
                     height: 39
                     visible: root.activeView === "sounds"
 
                     background: Rectangle {
-                        color: Color.popups.background
+                        color: Commons.Color.popups.background
                         radius: 0
                         border.width: 1
-                        border.color: searchField.activeFocus ? Color.accent : Color.popups.border
+                        border.color: searchField.activeFocus ? Commons.Color.accent : Commons.Color.popups.border
                     }
-                    color: Color.popups.text
-                    placeholderTextColor: Color.muted
+                    color: Commons.Color.popups.text
+                    placeholderTextColor: Commons.Color.muted
                     placeholderText: "Find a soundpack…"
                     text: root.searchText
 
@@ -1049,18 +1049,18 @@ Panel {
                     height: 260
                     visible: root.activeView === "sounds"
 
-                    spacing: Style.space(10)
+                    spacing: Commons.Style.space(10)
 
                     // SOUND LIST
                     Rectangle {
                         width: parent.width * 0.68
                         height: parent.height
 
-                        color: Color.popups.background
+                        color: Commons.Color.popups.background
                         radius: 0
 
                         border.width: 1
-                        border.color: Color.popups.border
+                        border.color: Commons.Color.popups.border
 
                         ListView {
                             id: packList
@@ -1074,8 +1074,8 @@ Panel {
                             ScrollBar.vertical: BrightScrollBar {}
 
                             delegate: Rectangle {
-                                scale: Style.duration(140) > 0 && packHover.hovered ? 1.012 : 1
-                                Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                                scale: Commons.Style.duration(140) > 0 && packHover.hovered ? 1.012 : 1
+                                Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                                 x: 3
                                 width: packList.width - 21
                                 height: 40
@@ -1088,9 +1088,9 @@ Panel {
 
                                 // subtle alternating row shading so eyes
                                 // track rows while scanning a long list
-                                readonly property color zebraColor: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.035)
+                                readonly property color zebraColor: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.035)
 
-                                color: keyboardSelected ? Style.selectedFillFor(Color.popups.text, Color.accent) : selected ? Style.selectedFillFor(Color.popups.text, Color.accent) : mouseArea.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : (index % 2 === 0 ? zebraColor : "transparent")
+                                color: keyboardSelected ? Commons.Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent) : selected ? Commons.Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent) : mouseArea.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : (index % 2 === 0 ? zebraColor : "transparent")
 
                                 Text {
                                     anchors.left: parent.left
@@ -1104,7 +1104,7 @@ Panel {
                                     text: root.formatPackName(modelData.name)
                                     textFormat: Text.PlainText
 
-                                    color: Color.popups.text
+                                    color: Commons.Color.popups.text
 
                                     font.family: root.uiFont
                                     font.pixelSize: 14
@@ -1118,20 +1118,20 @@ Panel {
 
                                 AccentIcon {
                                     id: favoriteHeart
-                                    scale: Style.duration(140) > 0 && heartMouse.containsMouse ? 1.08 : 1
-                                    Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                                    scale: Commons.Style.duration(140) > 0 && heartMouse.containsMouse ? 1.08 : 1
+                                    Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                                     z: 1
                                     anchors.right: check.left
                                     anchors.rightMargin: -2
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: omaState.favoritePacks.indexOf(modelData.name) >= 0 ? "\uf004" : "\uf08a"
-                                    color: omaState.favoritePacks.indexOf(modelData.name) >= 0 ? root.actionColor(5,Color.accent) : Color.muted
+                                    color: omaState.favoritePacks.indexOf(modelData.name) >= 0 ? root.actionColor(5,Commons.Color.accent) : Commons.Color.muted
                                     font.family: root.uiFont
                                     font.pixelSize: 18
                                     opacity: heartMouse.containsMouse ? 1 : packHover.hovered && packHover.point.position.x >= x - 60 ? 0.85 : omaState.favoritePacks.indexOf(modelData.name) >= 0 ? 0.32 : 0.08
                                     Behavior on opacity {
                                         NumberAnimation {
-                                            duration: Style.duration(180)
+                                            duration: Commons.Style.duration(180)
                                             easing.type: Easing.OutCubic
                                         }
                                     }
@@ -1157,7 +1157,7 @@ Panel {
 
                                     visible: parent.selected
 
-                                    color: Color.accent
+                                    color: Commons.Color.accent
 
                                     font.family: root.uiFont
                                     font.pixelSize: 15
@@ -1182,7 +1182,7 @@ Panel {
                             width: parent.width - 24
                             visible: root.filteredPacks.length === 0
                             text: root.favoritesOnly && omaState.favoritePacks.length === 0 ? "Heart a soundpack to see it here." : "No soundpacks match this search."
-                            color: Color.muted
+                            color: Commons.Color.muted
                             font.family: root.uiFont
                             font.pixelSize: 13
                             horizontalAlignment: Text.AlignHCenter
@@ -1194,31 +1194,31 @@ Panel {
                     Column {
                         width: parent.width * 0.32 - parent.spacing
                         height: parent.height
-                        spacing: Style.space(10)
+                        spacing: Commons.Style.space(10)
 
                         Rectangle {
-                            scale: Style.duration(140) > 0 && profileMouse.containsMouse ? 1.03 : 1
-                            Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                            scale: Commons.Style.duration(140) > 0 && profileMouse.containsMouse ? 1.03 : 1
+                            Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                             width: parent.width
                             height: (parent.height - 3 * parent.spacing) / 4
                             radius: 0
-                            color: profileMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                            color: profileMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
                             border.width: 1
-                            border.color: Color.popups.border
+                            border.color: Commons.Color.popups.border
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 AccentIcon {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "\uf2bd"
-                                    color: root.actionColor(6,Color.accent)
+                                    color: root.actionColor(6,Commons.Color.accent)
                                     font.family: root.uiFont
                                     font.pixelSize: 20
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "Profile"
-                                    color: Color.popups.text
+                                    color: Commons.Color.popups.text
                                     font.family: root.uiFont
                                     font.pixelSize: 13
                                     font.bold: true
@@ -1233,28 +1233,28 @@ Panel {
                         }
 
                         Rectangle {
-                            scale: Style.duration(140) > 0 && statsMouse.containsMouse ? 1.03 : 1
-                            Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                            scale: Commons.Style.duration(140) > 0 && statsMouse.containsMouse ? 1.03 : 1
+                            Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                             width: parent.width
                             height: (parent.height - 3 * parent.spacing) / 4
                             radius: 0
-                            color: statsMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                            color: statsMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
                             border.width: 1
-                            border.color: Color.popups.border
+                            border.color: Commons.Color.popups.border
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 AccentIcon {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "\uf201"
-                                    color: root.actionColor(1,Color.accent)
+                                    color: root.actionColor(1,Commons.Color.accent)
                                     font.family: root.uiFont
                                     font.pixelSize: 20
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "Activity"
-                                    color: Color.popups.text
+                                    color: Commons.Color.popups.text
                                     font.family: root.uiFont
                                     font.pixelSize: 13
                                     font.bold: true
@@ -1269,28 +1269,28 @@ Panel {
                         }
 
                         Rectangle {
-                            scale: Style.duration(140) > 0 && randomMouse.containsMouse ? 1.03 : 1
-                            Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                            scale: Commons.Style.duration(140) > 0 && randomMouse.containsMouse ? 1.03 : 1
+                            Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                             width: parent.width
                             height: (parent.height - 3 * parent.spacing) / 4
                             radius: 0
-                            color: randomMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                            color: randomMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
                             border.width: 1
-                            border.color: Color.popups.border
+                            border.color: Commons.Color.popups.border
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 AccentIcon {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "\uedec"
-                                    color: root.actionColor(2,Color.accent)
+                                    color: root.actionColor(2,Commons.Color.accent)
                                     font.family: root.uiFont
                                     font.pixelSize: 20
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "Random"
-                                    color: Color.popups.text
+                                    color: Commons.Color.popups.text
                                     font.family: root.uiFont
                                     font.pixelSize: 13
                                     font.bold: true
@@ -1309,28 +1309,28 @@ Panel {
                         }
 
                         Rectangle {
-                            scale: Style.duration(140) > 0 && stopMouse.containsMouse ? 1.03 : 1
-                            Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                            scale: Commons.Style.duration(140) > 0 && stopMouse.containsMouse ? 1.03 : 1
+                            Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                             width: parent.width
                             height: (parent.height - 3 * parent.spacing) / 4
                             radius: 0
-                            color: stopMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                            color: stopMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.popups.background
                             border.width: 1
-                            border.color: Color.popups.border
+                            border.color: Commons.Color.popups.border
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 AccentIcon {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "\udb81\udd81"
-                                    color: root.gradientAppearance ? Color.muted : Color.accent
+                                    color: root.gradientAppearance ? Commons.Color.muted : Commons.Color.accent
                                     font.family: root.uiFont
                                     font.pixelSize: 20
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "Turn Off"
-                                    color: Color.popups.text
+                                    color: Commons.Color.popups.text
                                     font.family: root.uiFont
                                     font.pixelSize: 13
                                     font.bold: true
@@ -1363,7 +1363,7 @@ Panel {
                     width: parent.width
                     height: 44
                     visible: root.activeView === "sounds"
-                    spacing: Style.space(10)
+                    spacing: Commons.Style.space(10)
 
                     Text {
                         width: parent.width - keyboardSettings.width - favoriteFilter.width - 2 * parent.spacing
@@ -1372,7 +1372,7 @@ Panel {
                         text: omaState.isPlaying && omaState.currentPack ? "Now playing: " + root.formatPackName(omaState.currentPack) : omaState.requestedPack ? "Loading: " + root.formatPackName(omaState.requestedPack) : "Now playing: None"
                         textFormat: Text.PlainText
 
-                        color: Color.muted
+                        color: Commons.Color.muted
                         font.family: root.uiFont
                         font.pixelSize: 15
                         font.bold: true
@@ -1381,19 +1381,19 @@ Panel {
 
                     Rectangle {
                         id: favoriteFilter
-                        scale: Style.duration(140) > 0 && favoriteFilterMouse.containsMouse ? 1.06 : 1
-                        Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                        scale: Commons.Style.duration(140) > 0 && favoriteFilterMouse.containsMouse ? 1.06 : 1
+                        Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                         width: 34
                         height: 34
                         y: Math.round((parent.height - height) / 2)
                         radius: 0
-                        color: root.favoritesOnly ? Style.selectedFillFor(Color.popups.text, Color.accent) : favoriteFilterMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+                        color: root.favoritesOnly ? Commons.Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent) : favoriteFilterMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
                         border.width: 2
-                        border.color: Color.accent
+                        border.color: Commons.Color.accent
                         AccentIcon {
                             anchors.centerIn: parent
                             text: root.favoritesOnly ? "\uf004" : "\uf08a"
-                            color: root.actionColor(5,Color.accent)
+                            color: root.actionColor(5,Commons.Color.accent)
                             font.family: root.uiFont
                             font.pixelSize: 20
                         }
@@ -1410,20 +1410,20 @@ Panel {
 
                     Rectangle {
                         id: keyboardSettings
-                        scale: Style.duration(140) > 0 && settingsMouse.containsMouse ? 1.06 : 1
-                        Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                        scale: Commons.Style.duration(140) > 0 && settingsMouse.containsMouse ? 1.06 : 1
+                        Behavior on scale { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                         width: 34
                         height: 34
                         y: Math.round((parent.height - height) / 2)
                         radius: 0
-                        color: settingsMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+                        color: settingsMouse.containsMouse ? Commons.Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
                         border.width: 2
-                        border.color: Color.accent
+                        border.color: Commons.Color.accent
 
                         AccentIcon {
                             anchors.centerIn: parent
                             text: "\uf013"
-                            color: root.gradientAppearance ? Color.muted : Color.accent
+                            color: root.gradientAppearance ? Commons.Color.muted : Commons.Color.accent
                             font.family: root.uiFont
                             font.pixelSize: 17
                         }
@@ -1447,7 +1447,7 @@ Panel {
 
                 Loader {
                     width: parent.width
-                    height: visible ? Math.max(180, panel.fittedContentHeight(root.compactHeight) - Style.space(60)) : 0
+                    height: visible ? Math.max(180, panel.fittedContentHeight(root.compactHeight) - Commons.Style.space(60)) : 0
                     visible: root.activeView === "profile" || root.activeView === "stats"
                     active: visible
                     sourceComponent: root.activeView === "profile" ? profilePage : activityPage

@@ -550,15 +550,140 @@ Panel {
                                         }
                                     }
 
-                                    Text {
+                                    Rectangle {
                                         width: parent.width
                                         visible: omaState.keyboardDevices.length === 0
-                                        text: "No keyboard devices found. Make sure the device is connected and your user can read /dev/input."
-                                        textFormat: Text.PlainText
-                                        color: Color.urgent
-                                        font.family: root.uiFont
-                                        font.pixelSize: 13
-                                        wrapMode: Text.WordWrap
+                                        implicitHeight: noKbCol.implicitHeight + 24
+                                        radius: 0
+                                        color: Color.popups.background
+                                        border.width: 1
+                                        border.color: Color.urgent
+
+                                        Column {
+                                            id: noKbCol
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.top: parent.top
+                                            anchors.margins: 12
+                                            spacing: 10
+
+                                            Text {
+                                                width: parent.width
+                                                text: "No keyboard devices found"
+                                                textFormat: Text.PlainText
+                                                color: Color.urgent
+                                                font.family: root.uiFont
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                                wrapMode: Text.WordWrap
+                                            }
+
+                                            Text {
+                                                width: parent.width
+                                                text: "1. Make sure your keyboard is connected.\n2. On a fresh setup, grant permission to read /dev/input by running this command in your terminal:"
+                                                textFormat: Text.PlainText
+                                                color: Color.muted
+                                                font.family: root.uiFont
+                                                font.pixelSize: 12
+                                                lineHeight: 1.25
+                                                wrapMode: Text.WordWrap
+                                            }
+
+                                            Rectangle {
+                                                id: cmdBox
+                                                width: parent.width
+                                                height: 36
+                                                radius: 0
+                                                color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.05)
+                                                border.width: 1
+                                                border.color: Color.popups.border
+                                                property bool copied: false
+
+                                                Timer {
+                                                    id: cmdCopiedTimer
+                                                    interval: 1600
+                                                    onTriggered: cmdBox.copied = false
+                                                }
+
+                                                TextEdit {
+                                                    id: inputGroupCmd
+                                                    anchors.left: parent.left
+                                                    anchors.right: copyCmdBtn.left
+                                                    anchors.leftMargin: 10
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    clip: true
+                                                    text: "sudo usermod -aG input $USER"
+                                                    textFormat: TextEdit.PlainText
+                                                    readOnly: true
+                                                    selectByMouse: true
+                                                    color: Color.accent
+                                                    selectionColor: Color.accent
+                                                    selectedTextColor: Color.popups.background
+                                                    font.family: root.uiFont
+                                                    font.pixelSize: 12
+                                                }
+
+                                                Rectangle {
+                                                    id: copyCmdBtn
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 4
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: copyCmdLabel.implicitWidth + 16
+                                                    height: 26
+                                                    radius: 0
+                                                    color: copyCmdMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                                                    border.width: 1
+                                                    border.color: cmdBox.copied ? Color.accent : Color.popups.border
+
+                                                    Text {
+                                                        id: copyCmdLabel
+                                                        anchors.centerIn: parent
+                                                        text: cmdBox.copied ? "Copied" : "Copy"
+                                                        textFormat: Text.PlainText
+                                                        color: cmdBox.copied ? Color.accent : Color.popups.text
+                                                        font.family: root.uiFont
+                                                        font.pixelSize: 11
+                                                        font.bold: true
+                                                    }
+
+                                                    MouseArea {
+                                                        id: copyCmdMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            inputGroupCmd.selectAll();
+                                                            inputGroupCmd.copy();
+                                                            inputGroupCmd.deselect();
+                                                            cmdBox.copied = true;
+                                                            cmdCopiedTimer.restart();
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Text {
+                                                width: parent.width
+                                                text: "3. Restart your computer (or log out and back in). Restarting only the shell will not apply this permission.\n4. Reopen Settings → Keyboard input and pick your keyboard. Check Settings → Guide if you still need help."
+                                                textFormat: Text.PlainText
+                                                color: Color.muted
+                                                font.family: root.uiFont
+                                                font.pixelSize: 12
+                                                lineHeight: 1.25
+                                                wrapMode: Text.WordWrap
+                                            }
+                                        }
+                                    }
+
+                                    SettingsRow {
+                                        visible: omaState.keyboardDevices.length === 0
+                                        title: "Open setup guide"
+                                        detail: "Step-by-step permissions and troubleshooting"
+                                        onActivated: {
+                                            root.guideTopic = "troubleshooting";
+                                            root.settingsPage = "guide";
+                                        }
                                     }
 
                                     SettingsRow {
@@ -771,19 +896,79 @@ Panel {
                                                 lineHeight: 1.25
                                                 wrapMode: Text.WordWrap
                                             }
-                                            TextEdit {
+                                            Rectangle {
+                                                id: guideCmdBox
                                                 width: parent.width
+                                                height: 36
                                                 visible: !!modelData.command
-                                                text: modelData.command || ""
-                                                textFormat: TextEdit.PlainText
-                                                readOnly: true
-                                                selectByMouse: true
-                                                color: Color.accent
-                                                selectionColor: Color.accent
-                                                selectedTextColor: Color.popups.background
-                                                font.family: root.uiFont
-                                                font.pixelSize: 13
-                                                wrapMode: TextEdit.Wrap
+                                                radius: 0
+                                                color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.05)
+                                                border.width: 1
+                                                border.color: Color.popups.border
+                                                property bool copied: false
+
+                                                Timer {
+                                                    id: guideCopiedTimer
+                                                    interval: 1600
+                                                    onTriggered: guideCmdBox.copied = false
+                                                }
+
+                                                TextEdit {
+                                                    id: guideCmdEdit
+                                                    anchors.left: parent.left
+                                                    anchors.right: guideCopyBtn.left
+                                                    anchors.leftMargin: 10
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    clip: true
+                                                    text: modelData.command || ""
+                                                    textFormat: TextEdit.PlainText
+                                                    readOnly: true
+                                                    selectByMouse: true
+                                                    color: Color.accent
+                                                    selectionColor: Color.accent
+                                                    selectedTextColor: Color.popups.background
+                                                    font.family: root.uiFont
+                                                    font.pixelSize: 12
+                                                }
+
+                                                Rectangle {
+                                                    id: guideCopyBtn
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 4
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: guideCopyLabel.implicitWidth + 16
+                                                    height: 26
+                                                    radius: 0
+                                                    color: guideCopyMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.popups.background
+                                                    border.width: 1
+                                                    border.color: guideCmdBox.copied ? Color.accent : Color.popups.border
+
+                                                    Text {
+                                                        id: guideCopyLabel
+                                                        anchors.centerIn: parent
+                                                        text: guideCmdBox.copied ? "Copied" : "Copy"
+                                                        textFormat: Text.PlainText
+                                                        color: guideCmdBox.copied ? Color.accent : Color.popups.text
+                                                        font.family: root.uiFont
+                                                        font.pixelSize: 11
+                                                        font.bold: true
+                                                    }
+
+                                                    MouseArea {
+                                                        id: guideCopyMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            guideCmdEdit.selectAll();
+                                                            guideCmdEdit.copy();
+                                                            guideCmdEdit.deselect();
+                                                            guideCmdBox.copied = true;
+                                                            guideCopiedTimer.restart();
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }

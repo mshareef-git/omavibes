@@ -2,9 +2,18 @@
 
 var topics = [
     {
+        id: "troubleshooting", title: "First-time setup & sound help", summary: "Keyboard permissions, restart steps, and no-sound fixes",
+        sections: [
+            {heading: "1. Grant keyboard input permission", body: "If Settings → Keyboard input shows no keyboards, your user needs permission to read /dev/input. Copy and run this command in your terminal:", command: "sudo usermod -aG input $USER"},
+            {heading: "2. Restart your computer", body: "Reboot your PC (or fully log out and log back in) so the new input group permission takes effect. Running omarchy restart shell alone is not enough. After restarting, open Settings → Keyboard input and choose your keyboard."},
+            {heading: "3. Check audio and device selection", body: "Select a soundpack on the Sounds page. If multiple keyboards share a name, try the top entry first (or test another interface). Also check pack volume, system output device, mute state, and the separate Wayvibes application volume in your mixer."},
+            {heading: "4. Compare recordings", body: "For the closest match with a raw recording, choose Classic and turn Key Release Sound off. Loudness balancing and peak protection still apply. Check ~/wayvibes for custom pack overrides, and read any error shown on the Sounds page."}
+        ]
+    },
+    {
         id: "playback", title: "Use OmaVibes", summary: "Playback, search, favorites, and volume",
         sections: [
-            {heading: "Choose a sound", body: "Select a pack to start. Select it again, or use Turn Off, to stop. The status changes to Sound On only after playback starts."},
+            {heading: "Choose a sound", body: "Select a pack to start. Select it again, or use Turn Off, to stop. The status changes to Now playing only after playback starts."},
             {heading: "Search and test", body: "Search is focused when you open the panel. Choosing a pack moves focus away so you can type to hear it. Stopping playback returns focus to Search. Click Search whenever you want to filter again."},
             {heading: "Keep what you use", body: "Heart a pack to save it. The heart beside Settings filters the list to favorites. Settings → Random playback chooses whether Random uses all packs or favorites."},
             {heading: "Set the level", body: "Volume runs from 1 to 10 and is remembered for each pack. Changes apply during playback. Pack loudness is balanced, and peak protection limits distortion. Your system also has a separate Wayvibes application volume."}
@@ -36,15 +45,6 @@ var topics = [
             {heading: "Compare the same span", body: "Active days mean days with estimated words. Averages exclude future calendar days. Period comparisons use matching elapsed portions of the current and previous period. There is no percentage when the comparison period has no words."},
             {heading: "Interpret the letter charts", body: "Letter Lab excludes Space, modifiers, and non-letter keys. Top-five share describes concentration. Letter diversity is Shannon entropy: zero means all recorded letters were the same key; about 4.70 bits is an equal distribution across all 26 keys. The rank–frequency curve uses logarithmic axes. These are descriptions of key use, not language or accuracy scores."},
             {heading: "Keep the boundary clear", body: "Statistics stay on the device. Actual text, key sequences, and per-key timestamps are not stored. The default statistics file is ~/.local/state/omarchy/omavibes-analytics.json. Settings → Tracking chooses collection while sounds are on or whenever OmaVibes is enabled. Key releases do not add to the counts."}
-        ]
-    },
-    {
-        id: "troubleshooting", title: "Troubleshoot sound", summary: "Keyboard access, low volume, and different recordings",
-        sections: [
-            {heading: "Check the simple things", body: "Choose your keyboard in Settings → Keyboard input. Select a pack. Check the pack volume, system output device, mute state, and the separate Wayvibes application volume. A low application volume can make OmaVibes quieter than a media player."},
-            {heading: "Check input access", body: "If your user lacks keyboard input permissions, add it to the input group in a terminal:", command: "sudo usermod -aG input $USER"},
-            {heading: "Start a fresh session", body: "Save your work, then log out through the Omarchy system menu and log back in. You can reboot instead. A shell restart alone does not refresh group membership. Return to Keyboard input and select your device."},
-            {heading: "Compare deliberately", body: "For the closest comparison with a recording, choose Classic and turn Key Release Sound off. Loudness balancing and peak protection still apply. Check for a matching custom pack under ~/wayvibes. If a keyboard is disconnected, reconnect it and choose it again. Read any playback error shown on Home before changing other settings."}
         ]
     }
 ]

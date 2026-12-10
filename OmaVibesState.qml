@@ -238,7 +238,7 @@ QtObject {
         if (trackingMode !== "always" && analyticsBusy) return
         if (!inputDeviceLoaded || !trackingModePreferenceLoaded) return
         if (!inputDevicePath) {
-            playbackError = "Choose your keyboard in Settings → Keyboard input."
+            playbackError = "Choose your keyboard in Settings → Keyboard input (check Settings → Guide if none appear)."
             requestedPack = ""
             return
         }

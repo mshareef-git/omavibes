@@ -294,8 +294,7 @@ python3 tests/test_variation.py
 python3 tests/test_soundpack_converter.py
 ```
 
-QML checks require Qt 6 `qmltestrunner` and QtTest. Gradient badge rendering uses
-Qt5Compat GraphicalEffects. Audio checks use simulated input and temporary files;
+QML checks require Qt 6 `qmltestrunner` and QtTest. Audio checks use simulated input and temporary files;
 they do not read a real keyboard or play sounds. The conversion tools require FFmpeg.
 
 Before a release, also check real keyboard playback, theme switching, both

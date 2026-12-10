@@ -19,29 +19,110 @@
 #include <cerrno>
 #include <memory>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
 ma_engine engine;
 namespace {
 volatile std::sig_atomic_t stopRequested = 0;
+ma_log audioLog;
+bool audioLogInitialized = false;
 OutputLimiter outputLimiter;
 void processOutput(void*,float *frames,ma_uint64 count) {
   outputLimiter.process(frames,count,ma_engine_get_channels(&engine),ma_engine_get_sample_rate(&engine));
 }
+void captureAudioLog(void *userData, ma_uint32 level, const char *message) {
+  if (level > MA_LOG_LEVEL_WARNING || !userData || !message) return;
+  auto *lastError = static_cast<std::string *>(userData);
+  std::string line(message);
+  while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
+  if (!line.empty()) *lastError = line;
+}
+bool hasRealAudioBackend() {
+  ma_device *device = ma_engine_get_device(&engine);
+  ma_context *context = device ? ma_device_get_context(device) : nullptr;
+  return context && context->backend != ma_backend_null;
+}
 }
 void requestAudioStop(int) { stopRequested=1; }
+bool isAudioStopRequested() { return stopRequested != 0; }
 
 ma_result initializeAudioEngine() {
-  ma_engine_config config = ma_engine_config_init();
-  outputLimiter=OutputLimiter{};
-  config.onProcess=processOutput;
-  config.periodSizeInFrames = 128; // ~2.67 ms at 48 kHz, with more scheduling headroom.
-  return ma_engine_init(&config, &engine);
+  if (!audioLogInitialized) {
+    if (ma_log_init(nullptr, &audioLog) == MA_SUCCESS) {
+      audioLogInitialized = true;
+    }
+  }
+
+  std::string lastBackendError;
+  ma_log_callback logCallback = ma_log_callback_init(captureAudioLog, &lastBackendError);
+  if (audioLogInitialized) {
+    ma_log_register_callback(&audioLog, logCallback);
+  }
+
+  struct InitAttempt {
+    ma_uint32 periodFrames;
+    int delayMs;
+  };
+  const InitAttempt attempts[] = {
+    {128, 0},
+    {0, 0},
+    {0, 60},
+    {0, 140},
+  };
+
+  ma_result lastResult = MA_NO_BACKEND;
+  for (const auto &attempt : attempts) {
+    for (int waited = 0; waited < attempt.delayMs && !stopRequested; waited += 20) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(std::min(20, attempt.delayMs - waited)));
+    }
+    if (stopRequested) {
+      lastResult = MA_CANCELLED;
+      break;
+    }
+
+    ma_engine_config config = ma_engine_config_init();
+    outputLimiter = OutputLimiter{};
+    config.onProcess = processOutput;
+    config.periodSizeInFrames = attempt.periodFrames;
+    if (audioLogInitialized) {
+      config.pLog = &audioLog;
+    }
+
+    lastResult = ma_engine_init(&config, &engine);
+    if (lastResult == MA_SUCCESS) {
+      if (hasRealAudioBackend()) {
+        if (audioLogInitialized) {
+          ma_log_unregister_callback(&audioLog, logCallback);
+        }
+        return MA_SUCCESS;
+      }
+      // Never accept miniaudio's silent Null backend as a valid audio output.
+      ma_engine_uninit(&engine);
+      lastResult = MA_NO_BACKEND;
+    }
+  }
+
+  if (audioLogInitialized) {
+    ma_log_unregister_callback(&audioLog, logCallback);
+  }
+  if (lastResult != MA_CANCELLED) {
+    if (!lastBackendError.empty()) {
+      std::cerr << "Audio output unavailable (" << lastBackendError << ")" << std::endl;
+    } else {
+      std::cerr << "Audio output unavailable (no PulseAudio, ALSA, or JACK playback device)" << std::endl;
+    }
+  }
+  return lastResult;
 }
 
 void uninitializeAudioEngine() {
   ma_engine_uninit(&engine);
+  if (audioLogInitialized) {
+    ma_log_uninit(&audioLog);
+    audioLogInitialized = false;
+  }
 }
 
 void setVolume(float volume) {
@@ -93,6 +174,9 @@ struct SoundVoicePool {
   size_t voiceCount = 0;
   size_t nextVoice = 0;
   float activeRms = 0;
+  bool analyzed = false;
+  bool variationPrepared = false;
+  bool releasePrepared = false;
 
   size_t targetVoices() {
     ma_uint64 frames=0;ma_uint32 rate=0;
@@ -109,7 +193,8 @@ struct SoundVoicePool {
   }
 
   void prepareVariation() {
-    if (!voiceCount) return;
+    if (!voiceCount || variationPrepared) return;
+    variationPrepared = true;
     for (size_t i = 0; i < targetVoices(); ++i) {
       if (ma_sound_init_copy(&engine, &voices[0], MA_SOUND_FLAG_NO_SPATIALIZATION,
                             nullptr, &variedVoices[i]) != MA_SUCCESS) break;
@@ -117,12 +202,17 @@ struct SoundVoicePool {
     }
   }
 
-  void prepareRelease() {
-    if (!voiceCount) return;
+  bool analyzeSource() {
+    if (analyzed) return sourceRate != 0;
+    analyzed = true;
+    if (!voiceCount) return false;
     auto *source = ma_sound_get_data_source(&voices[0]);
     ma_format format; ma_uint32 channels = 0; ma_uint64 length = 0;
     if (ma_data_source_get_data_format(source,&format,&channels,&sourceRate,nullptr,0) != MA_SUCCESS ||
-        ma_data_source_get_length_in_pcm_frames(source,&length) != MA_SUCCESS || !length || !sourceRate) return;
+        ma_data_source_get_length_in_pcm_frames(source,&length) != MA_SUCCESS || !length || !sourceRate) {
+      sourceRate = 0;
+      return false;
+    }
     releaseRegion = {static_cast<size_t>(length),0,static_cast<size_t>(length),1,false};
     // Inspect the already decoded source; no new files or decoding on key events.
     if (channels > 0 && channels <= 8) {
@@ -142,6 +232,13 @@ struct SoundVoicePool {
       }
       ma_data_source_seek_to_pcm_frame(source,0);
     }
+    return true;
+  }
+
+  void prepareRelease() {
+    if (!voiceCount || releasePrepared) return;
+    if (!analyzeSource()) return;
+    releasePrepared = true;
     for (size_t i = 0; i < targetVoices(); ++i) {
       if (ma_sound_init_copy(&engine, &voices[0], MA_SOUND_FLAG_NO_SPATIALIZATION,
                             nullptr, &releaseVoices[i]) != MA_SUCCESS) break;
@@ -250,6 +347,7 @@ void runMainLoop(
 
     // Preload and pre-decode all unique sound clips into RAM
     for (const auto &[code, filename] : keySoundMap) {
+      if (stopRequested) break;
       if (filename.empty()) continue;
       if (soundPools.find(filename) == soundPools.end()) {
         const std::string fullPath = std::filesystem::path(filename).is_absolute() ? filename : (soundpackPath.empty() || soundpackPath.back() == '/')
@@ -324,30 +422,40 @@ void runMainLoop(
   variation::Mode mode = variation::Mode::Classic;
   bool releaseEnabled = false;
   KeyReleaseTracker<SoundVoicePool> heldKeys;
+  bool variationPoolsPrepared = false;
+  bool releasePoolsPrepared = false;
+  auto ensureVariationPools = [&]() {
+    if (variationPoolsPrepared || analyticsOnly || variationStatePath.empty()) return;
+    variationPoolsPrepared = true;
+    // Copies share decoded PCM data. Original voices keep their Classic flags.
+    for (const auto &[code, file] : keySoundMap) {
+      if (!variation::ordinary(code)) continue;
+      auto it = soundPools.find(file);
+      if (it != soundPools.end() && it->second && !it->second->variationPrepared)
+        it->second->prepareVariation();
+    }
+  };
+  auto ensureReleasePools = [&]() {
+    if (releasePoolsPrepared || analyticsOnly || variationStatePath.empty()) return;
+    releasePoolsPrepared = true;
+    // Release clones share decoded samples and never interrupt press voices.
+    for (auto &entry : soundPools) if (entry.second) entry.second->prepareRelease();
+  };
   if (!analyticsOnly && !variationStatePath.empty()) {
     for (const auto &file : variation::compatible(keySoundMap)) {
       auto it = soundPools.find(file);
       if (it != soundPools.end() && it->second) ordinaryPools.push_back(it->second.get());
     }
-    // Copies share decoded PCM data. Original voices keep their Classic flags.
-    for (const auto &[code, file] : keySoundMap) {
-      if (!variation::ordinary(code)) continue;
-      auto it = soundPools.find(file);
-      if (it != soundPools.end() && it->second && !it->second->variedCount)
-        it->second->prepareVariation();
-    }
-  }
-  // Release clones share decoded samples and never interrupt press voices.
-  if (!analyticsOnly && !variationStatePath.empty()) {
-    for (auto &entry : soundPools) if (entry.second) entry.second->prepareRelease();
   }
   float packGain=1;
   if(!analyticsOnly && !variationStatePath.empty()) {
     std::vector<float> levels;std::unordered_set<SoundVoicePool*> seen;
     for(const auto &[code,file]:keySoundMap) if(variation::ordinary(code)) {
       auto it=soundPools.find(file);
-      if(it!=soundPools.end() && it->second && seen.insert(it->second.get()).second && it->second->activeRms>0.0001f)
-        levels.push_back(it->second->activeRms);
+      if(it!=soundPools.end() && it->second && seen.insert(it->second.get()).second) {
+        it->second->analyzeSource();
+        if (it->second->activeRms>0.0001f) levels.push_back(it->second->activeRms);
+      }
     }
     if(!levels.empty()) {std::sort(levels.begin(),levels.end());packGain=std::clamp(0.06f/levels[levels.size()/2],0.25f,4.0f);}
     setVolume(volume*packGain);
@@ -359,7 +467,9 @@ void runMainLoop(
     const auto next = readPlaybackPreferences(variationStatePath, {mode, releaseEnabled,volume},packName);
     if(next.gain>=0 && next.gain!=volume) {volume=next.gain;setVolume(volume*packGain);}
     if (next.mode != mode) { mode = next.mode; selector.reset(ordinaryPools.size()); }
+    if (mode == variation::Mode::Dynamic || mode == variation::Mode::Natural) ensureVariationPools();
     if (next.release != releaseEnabled) { releaseEnabled = next.release; heldKeys.clear(); }
+    if (releaseEnabled) ensureReleasePools();
   };
   refreshMode();
   auto lastModeRefresh = std::chrono::steady_clock::now();
@@ -372,6 +482,16 @@ void runMainLoop(
   pfd.events = POLLIN;
 
   auto lastFlush = std::chrono::steady_clock::now();
+
+  if (stopRequested) {
+    for (auto &pair : soundPools) {
+      if (pair.second) {
+        pair.second->uninit();
+      }
+    }
+    close(fd);
+    return;
+  }
 
   std::cout<<"OMAVIBES_READY"<<std::endl;
   while (!stopRequested) {

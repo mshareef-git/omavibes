@@ -18,6 +18,8 @@ BarWidget {
     function open() {
         if (panelLoader.item)
             panelLoader.item.open()
+        else if (panelLoader.status === Loader.Error)
+            console.error("OmaVibes: cannot open panel because Panel.qml failed to load")
     }
 
     function close() {
@@ -28,6 +30,8 @@ BarWidget {
     function toggle() {
         if (panelLoader.item)
             panelLoader.item.toggle()
+        else if (panelLoader.status === Loader.Error)
+            console.error("OmaVibes: cannot toggle panel because Panel.qml failed to load")
     }
 
     function closeForPopoutSwitch() {
@@ -59,6 +63,12 @@ BarWidget {
             root.injectPanel()
             Qt.callLater(root.injectPanel)
         }
+
+        onStatusChanged: {
+            if (status === Loader.Error) {
+                console.error("OmaVibes: failed to load Panel.qml")
+            }
+        }
     }
 
     WidgetButton {
@@ -69,7 +79,7 @@ BarWidget {
 
         // Keep the existing OmaVibes keyboard icon.
         text: "⌨"
-        tooltipText: "OmaVibes"
+        tooltipText: panelLoader.status === Loader.Error ? "OmaVibes (panel load error)" : "OmaVibes"
 
         onPressed: function(buttonCode) {
             if (buttonCode === Qt.LeftButton)

@@ -181,6 +181,14 @@ Panel {
         root.controller.hide();
     }
 
+    onOpenedChanged: {
+        if (omaState) {
+            omaState.panelOpened = root.opened;
+            if (root.opened && omaState.loadAnalytics)
+                omaState.loadAnalytics();
+        }
+    }
+
     function toggle() {
         if (root.opened)
             root.close();
@@ -323,6 +331,7 @@ Panel {
                     visible: root.activeView === "sounds"
 
                     text: omaState.todayRemarkText()
+                    textFormat: Text.PlainText
 
                     color: root.vizPrimary
                     font.family: root.uiFont
@@ -545,10 +554,17 @@ Panel {
                                         width: parent.width
                                         visible: omaState.keyboardDevices.length === 0
                                         text: "No keyboard devices found. Make sure the device is connected and your user can read /dev/input."
+                                        textFormat: Text.PlainText
                                         color: Color.urgent
                                         font.family: root.uiFont
                                         font.pixelSize: 13
                                         wrapMode: Text.WordWrap
+                                    }
+
+                                    SettingsRow {
+                                        title: "Refresh keyboards"
+                                        detail: "Rescan connected keyboard input devices"
+                                        onActivated: omaState.loadKeyboardDevices()
                                     }
                                 }
                                 Column {
@@ -1169,6 +1185,7 @@ Panel {
                         anchors.verticalCenter: parent.verticalCenter
 
                         text: omaState.isPlaying && omaState.currentPack ? "Now playing: " + root.formatPackName(omaState.currentPack) : omaState.requestedPack ? "Loading: " + root.formatPackName(omaState.requestedPack) : "Now playing: None"
+                        textFormat: Text.PlainText
 
                         color: Color.muted
                         font.family: root.uiFont

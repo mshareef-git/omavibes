@@ -12,6 +12,7 @@ void uninitializeAudioEngine();
 
 void setVolume(float volume);
 void requestAudioStop(int signal);
+bool isAudioStopRequested();
 
 void runMainLoop(
     const std::string &devicePath,

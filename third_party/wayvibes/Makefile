@@ -2,7 +2,7 @@ TARGET = wayvibes
 SRC = src/main.cpp src/audio.cpp src/miniaudio.cpp src/device.cpp src/config.cpp src/analytics.cpp src/secure_file.cpp
 OBJ = $(SRC:src/%.cpp=.build/%.o)
 CXXFLAGS = -std=c++17 -O2 -Isrc -MMD -MP
-LIBS = -levdev
+LIBS = -levdev -lpthread -ldl
 all: $(TARGET)
 $(TARGET): $(OBJ)
 	g++ -o $@ $(OBJ) $(LIBS)

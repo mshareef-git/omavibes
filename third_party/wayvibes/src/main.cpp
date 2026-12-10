@@ -20,6 +20,7 @@ void printHelp() {
       << "Usage: wayvibes [options] [soundpack_path]\n"
       << "Options:\n"
       << "  --device              Select input device\n"
+      << "  --device-path <path>  Use the specified input device path\n"
       << "  --list-devices        List keyboard-capable input devices\n"
       << "  -v <volume>           Set output gain (0.0-20.0) (default: 1.0)\n"
       << "  --background, -bg     Run in background (detached from terminal)\n"
@@ -41,7 +42,7 @@ int main(int argc, char *argv[]) {
   std::string soundpackPath = "./";
   float volume = 1.0f;
   std::string configDir;
-  std::string variationStatePath, overridePack, packName;
+  std::string variationStatePath, overridePack, packName, explicitDevicePath;
   bool silent = false;
   bool analyticsOnly = false;
   bool noAnalytics = false;
@@ -65,7 +66,11 @@ int main(int argc, char *argv[]) {
       argc == 4 && std::string(argv[1]) == "--write-file";
 
   if (!secureWriteCommand && !std::filesystem::exists(configDir)) {
-    std::filesystem::create_directories(configDir);
+    std::error_code ec;
+    if (!std::filesystem::create_directories(configDir, ec) && ec) {
+      std::cerr << "Warning: Could not create config directory " << configDir
+                << ": " << ec.message() << std::endl;
+    }
   }
 
   for (int i = 1; i < argc; i++) {
@@ -84,6 +89,9 @@ int main(int argc, char *argv[]) {
     } else if (argument == "--override-pack" || argument == "--pack-name") {
       if(i+1>=argc){std::cerr<<"Missing value for "<<argument<<std::endl;return 1;}
       if(argument=="--override-pack")overridePack=argv[++i];else packName=argv[++i];
+    } else if (argument == "--device-path") {
+      if (i + 1 >= argc) { std::cerr << "Missing device path" << std::endl; return 1; }
+      explicitDevicePath = argv[++i];
     } else if (argument == "--device") {
       saveInputDevice(configDir);
       return 0;
@@ -154,10 +162,11 @@ int main(int argc, char *argv[]) {
   std::signal(SIGINT,requestAudioStop);
 
   if (analyticsOnly) {
-    std::string devicePath = getInputDevicePath(configDir);
+    std::string devicePath = explicitDevicePath.empty() ? getInputDevicePath(configDir) : explicitDevicePath;
 
     if (devicePath.empty()) {
-      if (silent) {
+      if (silent || !isatty(STDIN_FILENO)) {
+        std::cerr << "No keyboard input device configured." << std::endl;
         return 1;
       }
 
@@ -188,9 +197,10 @@ int main(int argc, char *argv[]) {
 
   volume = std::isfinite(volume)?std::clamp(volume, 0.0f, 20.0f):1.0f;
 
-  std::string devicePath = getInputDevicePath(configDir);
+  std::string devicePath = explicitDevicePath.empty() ? getInputDevicePath(configDir) : explicitDevicePath;
   if (devicePath.empty()) {
-    if (silent) {
+    if (silent || !isatty(STDIN_FILENO)) {
+      std::cerr << "No keyboard input device configured." << std::endl;
       return 1;
     }
 
@@ -207,11 +217,15 @@ int main(int argc, char *argv[]) {
   }
 
   if (initializeAudioEngine() != MA_SUCCESS) {
-    if (!silent) {
-      std::cerr << "Failed to initialize audio engine" << std::endl;
+    if (isAudioStopRequested()) {
+      return 0;
     }
-
     return 1;
+  }
+
+  if (isAudioStopRequested()) {
+    uninitializeAudioEngine();
+    return 0;
   }
 
   if (!silent) {

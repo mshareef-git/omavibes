@@ -1,11 +1,13 @@
 #include "device.h"
 #include "secure_file.h"
+#include <algorithm>
 #include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <libevdev-1.0/libevdev/libevdev.h>
 #include <string>
 #include <unistd.h>
@@ -26,6 +28,7 @@ namespace {
 struct KeyboardDevice {
   std::string eventDevice;
   std::string name;
+  bool primaryKeyboard;
 };
 
 std::vector<KeyboardDevice> findKeyboardDeviceEntries() {
@@ -53,9 +56,13 @@ std::vector<KeyboardDevice> findKeyboardDeviceEntries() {
 
     const int rc = libevdev_new_from_fd(fd, &dev);
     if (rc >= 0 && libevdev_has_event_code(dev, EV_KEY, KEY_A)) {
+      const bool fullKeyboard =
+          libevdev_has_event_code(dev, EV_KEY, KEY_SPACE) &&
+          libevdev_has_event_code(dev, EV_KEY, KEY_ENTER);
       devices.push_back({
           eventDevice,
           libevdev_get_name(dev) ? libevdev_get_name(dev) : eventDevice,
+          fullKeyboard,
       });
     }
 
@@ -66,6 +73,10 @@ std::vector<KeyboardDevice> findKeyboardDeviceEntries() {
   }
 
   closedir(dir);
+  std::stable_sort(devices.begin(), devices.end(),
+                   [](const KeyboardDevice &a, const KeyboardDevice &b) {
+                     return a.primaryKeyboard > b.primaryKeyboard;
+                   });
   return devices;
 }
 
@@ -104,8 +115,17 @@ std::string findKeyboardDevices() {
   while (true) {
     std::cout << CYAN << "Select a keyboard input device (1-" << devices.size()
               << "): " << RESET;
-    int choice;
-    std::cin >> choice;
+    int choice = 0;
+    if (!(std::cin >> choice)) {
+      if (std::cin.eof() || std::cin.bad()) {
+        std::cerr << RED << "No interactive input available to select keyboard device." << RESET << std::endl;
+        return "";
+      }
+      std::cin.clear();
+      std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+      std::cerr << RED << "Invalid choice. Please try again." << RESET << std::endl;
+      continue;
+    }
 
     if (choice >= 1 && choice <= static_cast<int>(devices.size())) {
       return devices[choice - 1].eventDevice;

@@ -12,9 +12,12 @@ QtObject {
     readonly property string pluginBin: pluginDir + "/bin/wayvibes"
     readonly property string pluginPacksDir: pluginDir + "/packs/"
     readonly property string userPacksDir: Quickshell.env("HOME") + "/wayvibes/"
-    readonly property string stateFile: Quickshell.env("HOME") + "/.local/state/omarchy/omavibes.json"
-    readonly property string analyticsStateFile: Quickshell.env("HOME") + "/.local/state/omarchy/omavibes-analytics.json"
-    readonly property string analyticsModeFile: Quickshell.env("HOME") + "/.local/state/omarchy/omavibes-analytics-mode"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/omarchy"
+    readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/wayvibes"
+    readonly property string inputDeviceFile: configDir + "/input_device_path"
+    readonly property string stateFile: stateDir + "/omavibes.json"
+    readonly property string analyticsStateFile: stateDir + "/omavibes-analytics.json"
+    readonly property string analyticsModeFile: stateDir + "/omavibes-analytics-mode"
 
     readonly property var packs: [
         { name: "akko lavender purples",                folder: "akko_lavender_purples" },
@@ -215,6 +218,8 @@ QtObject {
     property bool soundBusy: false
     property bool restartSound: false
     property bool analyticsBusy: false
+    property bool restartAnalytics: false
+    property bool panelOpened: false
 
     function play(packName) {
         if (!packs.some(p => p.name === packName)) return
@@ -222,6 +227,7 @@ QtObject {
         playbackError = ""
         playbackWarning = ""
         if (soundBusy) {
+            soundStartupTimer.stop()
             restartSound = true
             launchProc.running = false
         } else startSound()
@@ -242,7 +248,8 @@ QtObject {
         const args = [pluginBin, pluginPacksDir + pack.folder,
                       "--override-pack", userPacksDir + pack.folder,
                       "--pack-name", pack.name, "-v", String(volumeFor(pack.name) * 2),
-                      "--variation-state", stateFile]
+                      "--variation-state", stateFile,
+                      "--device-path", inputDevicePath]
         if (trackingMode === "always") args.push("--no-analytics")
         launchProc.command = args
         soundBusy = true
@@ -295,18 +302,31 @@ QtObject {
         keyboardDeviceProc.running = true
     }
 
+    property string pendingInputDevicePath: ""
+
+    function writeInputDevice(path) {
+        if (writeInputDeviceProc.running) {
+            pendingInputDevicePath = path
+            return
+        }
+        writeInputDeviceProc.command = [
+            state.pluginBin,
+            "--write-file",
+            state.inputDeviceFile,
+            path
+        ]
+        writeInputDeviceProc.running = true
+    }
+
     function selectInputDevice(path) {
         if (!path)
             return
 
         inputDevicePath = path
-        writeInputDeviceProc.command = [
-            state.pluginBin,
-            "--write-file",
-            Quickshell.env("HOME") + "/.config/wayvibes/input_device_path",
-            path
-        ]
-        writeInputDeviceProc.running = true
+        writeInputDevice(path)
+
+        if (trackingMode === "always" && analyticsOnlyProc.running)
+            restartAnalyticsProcess()
 
         if (requestedPack || currentPack)
             play(requestedPack || currentPack)
@@ -328,6 +348,7 @@ QtObject {
             onRead: function(line) {
                 if (line !== "OMAVIBES_READY" || !state.requestedPack || state.restartSound) return
                 state.soundStartupTimer.stop()
+                state.runtimeError = ""
                 state.currentPack = state.requestedPack
                 state.isPlaying = true
                 state.save()
@@ -367,10 +388,14 @@ QtObject {
                 state.keyboardDevices = devices
             }
         }
+        onExited: function(exitCode) {
+            if (exitCode !== 0)
+                console.warn("OmaVibes: failed to list keyboard devices (exit " + exitCode + ")")
+        }
     }
 
     property Process inputDeviceReadProc: Process {
-        command: ["bash", "-c", "cat ~/.config/wayvibes/input_device_path 2>/dev/null || true"]
+        command: ["bash", "-c", "cat \"$1\" 2>/dev/null || true", "_", state.inputDeviceFile]
         stdout: StdioCollector {
             onStreamFinished: {
                 state.inputDevicePath = text.trim()
@@ -382,7 +407,20 @@ QtObject {
         }
     }
 
-    property Process writeInputDeviceProc: Process {}
+    property Process writeInputDeviceProc: Process {
+        onExited: function(exitCode) {
+            if (exitCode !== 0) {
+                console.warn("OmaVibes: failed to save keyboard input device path")
+                if (!state.playbackWarning)
+                    state.playbackWarning = "Warning: Could not persist keyboard selection to " + state.inputDeviceFile
+            }
+            if (state.pendingInputDevicePath) {
+                const next = state.pendingInputDevicePath
+                state.pendingInputDevicePath = ""
+                state.writeInputDevice(next)
+            }
+        }
+    }
 
     function load() {
         readProc.running = true
@@ -409,14 +447,16 @@ QtObject {
     }
 
     property Process writeProc: Process {
-        onExited: {
+        onExited: function(exitCode) {
+            if (exitCode !== 0)
+                console.warn("OmaVibes: failed to save plugin state to", state.stateFile)
             if (state.savePending) { state.savePending = false; state.save() }
         }
     }
 
     property Process readProc: Process {
         id: readProc
-        command: ["bash", "-c", "cat '" + state.stateFile + "' 2>/dev/null || echo '{}'"]
+        command: ["bash", "-c", "cat \"$1\" 2>/dev/null || echo '{}'", "_", state.stateFile]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -920,8 +960,18 @@ QtObject {
         if (analyticsBusy || !inputDeviceLoaded || !inputDevicePath || !trackingModePreferenceLoaded || (soundBusy && !isPlaying)) return
         analyticsBusy = true
 
-        analyticsOnlyProc.command = [state.pluginBin, "--analytics-only"]
+        analyticsOnlyProc.command = [state.pluginBin, "--analytics-only", "--device-path", state.inputDevicePath]
         analyticsOnlyProc.running = true
+    }
+
+    function restartAnalyticsProcess() {
+        if (state.trackingMode !== "always") return
+        if (analyticsOnlyProc.running) {
+            restartAnalytics = true
+            analyticsOnlyProc.running = false
+        } else {
+            startAnalyticsProcess()
+        }
     }
 
     function setTrackingMode(mode) {
@@ -938,12 +988,16 @@ QtObject {
         ]
         analyticsModeWriteProc.running = true
 
-        if (mode !== "always") analyticsOnlyProc.running = false
+        if (mode !== "always") {
+            restartAnalytics = false
+            analyticsOnlyProc.running = false
+        }
         if (requestedPack || currentPack) {
             play(requestedPack || currentPack)
         } else if (mode === "always") {
             startAnalyticsProcess()
         } else {
+            restartAnalytics = false
             analyticsOnlyProc.running = false
         }
     }
@@ -959,21 +1013,30 @@ QtObject {
     property Timer analyticsRefreshTimer: Timer {
         interval: 2000
         repeat: true
-        running: true
+        running: state.panelOpened
         onTriggered: state.loadAnalytics()
     }
 
-    property Process analyticsModeWriteProc: Process {}
+    property Process analyticsModeWriteProc: Process {
+        onExited: function(exitCode) {
+            if (exitCode !== 0)
+                console.warn("OmaVibes: failed to save tracking mode to", state.analyticsModeFile)
+        }
+    }
     property Process analyticsOnlyProc: Process {
         onExited: {
             state.analyticsBusy = false
+            if (state.restartAnalytics) {
+                state.restartAnalytics = false
+                state.startAnalyticsProcess()
+            }
             if (state.requestedPack && !state.soundBusy) state.startSound()
         }
     }
 
     property Process analyticsModeReadProc: Process {
         id: analyticsModeReadProc
-        command: ["bash", "-c", "cat '" + state.analyticsModeFile + "' 2>/dev/null || true"]
+        command: ["bash", "-c", "cat \"$1\" 2>/dev/null || true", "_", state.analyticsModeFile]
         stdout: StdioCollector {
             onStreamFinished: {
                 state.trackingModePreferenceLoaded = true
@@ -991,7 +1054,7 @@ QtObject {
 
     property Process analyticsReadProc: Process {
         id: analyticsReadProc
-        command: ["bash", "-c", "cat '" + state.analyticsStateFile + "' 2>/dev/null || echo '{}'"]
+        command: ["bash", "-c", "cat \"$1\" 2>/dev/null || echo '{}'", "_", state.analyticsStateFile]
         // Polled every 2 s. Each assignment below hands every chart and
         // figure a new object to recompute from, so skip unchanged reads.
         property string lastText: ""
